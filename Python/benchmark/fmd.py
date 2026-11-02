@@ -53,16 +53,11 @@ from scipy import linalg
 from scipy.spatial import cKDTree
 from torch import nn
 
-from benchmark.motion_features import (database_sequences, feature_groups, read_recording,
-                                       recording_features, windows)
+from benchmark.motion_features import (Normaliser, database_sequences, read_recording,
+                                       recording_features, travel_descriptors, windows)
 from formats.pose_set_importer import deserialize_pose_set
 
 FLOOR_CHUNK_SECONDS = 10.0
-
-# The last three feature columns are the frame's sideways speed, forward speed and yaw rate; see
-# benchmark.motion_features.sequence_features.
-_FRAME_MOTION = slice(-3, None)
-
 
 class MotionAutoencoder(nn.Module):
     """A temporal convolutional encoder to a small latent, and an MLP decoding the window back."""
@@ -91,25 +86,6 @@ class MotionAutoencoder(nn.Module):
         return self.decoder(self.encode(x)).view(-1, self.window, self.n_features)
 
 
-class Normaliser:
-    """
-    Per-feature mean, and one standard deviation per feature group.
-
-    Sharing the deviation across a group keeps a joint the database never moves (a finger in a
-    capture without hands) from being divided by zero and dominating the distance.
-    """
-
-    def __init__(self, data: np.ndarray, n_bones: int):
-        self.mean = data.mean(axis=0)
-        self.std = np.ones_like(self.mean)
-        per_feature = data.std(axis=0)
-        for group in feature_groups(n_bones):
-            self.std[group] = max(float(per_feature[group].mean()), 1e-6)
-
-    def __call__(self, data: np.ndarray) -> np.ndarray:
-        return ((data - self.mean) / self.std).astype(np.float32)
-
-
 class TravelMatcher:
     """Finds, for a window's travel descriptor, the database windows that travel most like it."""
 
@@ -122,11 +98,6 @@ class TravelMatcher:
         """Indices into the database windows, ``neighbours`` per query, repeats kept."""
         _, indices = self.tree.query(descriptors / self.scale, k=self.neighbours)
         return np.asarray(indices).reshape(-1)
-
-
-def travel_descriptors(raw_windows: np.ndarray) -> np.ndarray:
-    """(m, 3) mean sideways speed, forward speed and yaw rate of each un-normalised window."""
-    return raw_windows[:, :, _FRAME_MOTION].mean(axis=1)
 
 
 def frechet_distance(a: np.ndarray, b: np.ndarray) -> float:

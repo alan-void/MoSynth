@@ -33,6 +33,10 @@ TIME_CHANNEL = 'time'
 FRAME_POSITION_CHANNEL = 'root'
 FRAME_FORWARD_CHANNEL = 'rootForward'
 
+# The last three feature columns are the frame's sideways speed, forward speed and yaw rate; see
+# sequence_features.
+FRAME_MOTION = slice(-3, None)
+
 
 class FeatureGroups(NamedTuple):
     """Column ranges of each feature group, which are normalised as a block."""
@@ -202,3 +206,34 @@ def windows(sequence: np.ndarray, length: int, stride: int) -> np.ndarray:
         return np.zeros((0, length, sequence.shape[1]), dtype=sequence.dtype)
     starts = np.arange(0, sequence.shape[0] - length + 1, stride)
     return np.stack([sequence[s:s + length] for s in starts])
+
+
+def travel_descriptors(raw_windows: np.ndarray) -> np.ndarray:
+    """(m, 3) mean sideways speed, forward speed and yaw rate of each un-normalised window."""
+    return raw_windows[:, :, FRAME_MOTION].mean(axis=1)
+
+
+class Normaliser:
+    """
+    Per-feature mean, and one standard deviation per feature group.
+
+    Sharing the deviation across a group keeps a joint the database never moves (a finger in a
+    capture without hands) from being divided by zero and dominating the distance.
+    """
+
+    def __init__(self, data: np.ndarray, n_bones: int):
+        self.mean = data.mean(axis=0)
+        self.std = np.ones_like(self.mean)
+        per_feature = data.std(axis=0)
+        for group in feature_groups(n_bones):
+            self.std[group] = max(float(per_feature[group].mean()), 1e-6)
+
+    @classmethod
+    def from_arrays(cls, mean: np.ndarray, std: np.ndarray) -> 'Normaliser':
+        """The normaliser a checkpoint stored, without the data it was fitted to."""
+        normaliser = cls.__new__(cls)
+        normaliser.mean, normaliser.std = np.asarray(mean), np.asarray(std)
+        return normaliser
+
+    def __call__(self, data: np.ndarray) -> np.ndarray:
+        return ((data - self.mean) / self.std).astype(np.float32)

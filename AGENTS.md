@@ -211,7 +211,7 @@ Integrates a neural motion field into the pipeline via PythonNET:
 ### Python module layout
 
 `Python/` is one package per subsystem — `core`, `formats`, `training`, `pfnn`, `lmm`, `style`,
-`motion_field`, `autotag`, `benchmark`, `debugging` — and `Python/` itself is the import root, because that is the single
+`motion_field`, `motion_prior`, `autotag`, `benchmark`, `debugging` — and `Python/` itself is the import root, because that is the single
 folder `PythonRuntime` puts on `sys.path`. Three consequences follow, and all three are easy to
 break:
 
@@ -359,6 +359,7 @@ Python/                              [one package per subsystem; see "Python mod
 │   ├── trainer.py                   [fitted value iteration]
 │   ├── embedding.py                 [UMAP projection for the debug visualizer]
 │   └── action_predictor.py          [animation loading & conversion]
+├── motion_prior/                    [VAE, flow and adversarial priors over database windows; trainer + sweep evaluator]
 ├── autotag/                         [Gemini video annotation of clip tags; CLI run by Unity's Auto Tag window]
 ├── benchmark/                       [report.py: per-method summary table over sweeps' results.csv; fmd.py + motion_features.py: Fréchet Motion Distance against the database; compose_videos.py: per-path side-by-side video grid]
 ├── tests/                           [stdlib unittest suites; no Unity or venv extras needed]
@@ -577,6 +578,18 @@ even real walking windows score far from zero, so the headline compares each gen
 with database windows that travel alike. The recorded pose keeps bone 0 in its source clip's space;
 `benchmark.motion_features.world_pose` rebuilds the rendered root from the `root`/`rootForward`
 channels, and features computed without it are garbage.
+
+`motion_prior` judges the same thing one window at a time, so a score can be placed along a run.
+`python -m motion_prior.trainer <database-folder> --kind vae|flow|adversarial --seed <s>` fits a
+prior to the database's windows, conditioned on each window's travel, and writes
+`<database>.s<seed>.<kind>.prior.pt` (default `Benchmarks/Priors`);
+`python -m motion_prior.evaluate <sweep-folder> --database <folder> --checkpoint <file>...` writes
+`prior_<kind>_s<seed>.csv`, `_runs.csv` and a per-window `_windows.npz`. **Raw surprises are not
+comparable across kinds**, so each checkpoint carries its scores on database chunks held out of
+training, and the headline is a percentile of those: unseen real motion has a median percentile near
+50 and a 5% outlier rate. The VAE and flow are likelihoods, which favour smooth, low-variance motion;
+the adversarial critic only knows the failures its `CORRUPTIONS` list makes. A new kind subclasses
+`MotionPrior` and adds itself to `motion_prior.base.KINDS`.
 
 ### Testing & Validation
 - **C# edit-mode suites**: `MoSynth/Tests/Run EditMode Tests` runs `AnimationTools.Tests`,
