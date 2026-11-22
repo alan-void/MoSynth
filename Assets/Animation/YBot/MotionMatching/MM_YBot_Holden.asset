@@ -58,28 +58,6 @@ MonoBehaviour:
     zeroX: 0
     zeroY: 1
     zeroZ: 0
-  - name: LeftFootKeyPoint
-    featureType: 0
-    predictionFrames: 14000000
-    simulationBone: 0
-    bone:
-      skeleton:
-        root: {fileID: 5465940246521907071, guid: 1ba485fe9aa0e3c40906e13cd24f4752, type: 3}
-      bone: {fileID: -6874584590210671055, guid: 1ba485fe9aa0e3c40906e13cd24f4752, type: 3}
-    zeroX: 0
-    zeroY: 0
-    zeroZ: 0
-  - name: RightFootKeyPoint
-    featureType: 0
-    predictionFrames: 14000000
-    simulationBone: 0
-    bone:
-      skeleton:
-        root: {fileID: 5465940246521907071, guid: 1ba485fe9aa0e3c40906e13cd24f4752, type: 3}
-      bone: {fileID: 608321761475470972, guid: 1ba485fe9aa0e3c40906e13cd24f4752, type: 3}
-    zeroX: 0
-    zeroY: 0
-    zeroZ: 0
   poseFeatures:
   - name: LeftFootPosition
     featureType: 0
