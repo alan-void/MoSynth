@@ -126,8 +126,9 @@ Four details worth keeping:
   somewhere other than where the root delta said. Defined this way the runtime feeds the answer
   straight back with nothing to shift or interpolate, and the trainer can assert the identity rather
   than eyeball it.
-- **Joint positions are not a target.** They come back from forward kinematics over the predicted
-  rotations, which removes 72 outputs and guarantees the pose respects the rig's bone lengths.
+- **Joint positions are not an output.** They come back from forward kinematics over the predicted
+  rotations, which removes 72 outputs and guarantees the pose respects the rig's bone lengths. They
+  are still *supervised*, through that same FK, in the loss (below).
 - **Frames with no measurable gait cycle are dropped.** `TrainingSet.usable()` checks only the
   matching feature vector; a phase-functioned network additionally needs `phase_rate != 0`, which is
   how [gait phase](../animation-tools/neural-synthesis.md) marks a stretch it could not find a stride
@@ -245,6 +246,22 @@ raising one entry buys accuracy there at the cost of the rest.
 **Loss numbers either side of this change are not comparable.** The weighting redefines the
 quantity; judge a checkpoint by a rollout and by what it does at a neutral stick, not by comparing
 its validation loss to one from before.
+
+### Joint positions through forward kinematics
+
+Per-block weighting still prices every rotation float alike, so a hip error that swings the toe by
+centimetres costs what a toe error does, and nothing in the loss says where the feet are. The
+original PFNN output joint positions and had that supervision for free. `pfnn.trainer` keeps the
+rotation output and adds one more term: the predicted character-space rotations and root height are
+run through `lmm.fk.positions_from_character_rotations`, and the joint positions are charged against
+the target's own FK in metres, divided by **one** scale for the whole skeleton (the RMS spread of the
+targets' joint coordinates), so a centimetre at the toe costs what a centimetre at the hand does.
+`joint_position_importance` (default 1, `--joint-position-importance`, 0 disables it) is that term's
+worth in the units of `DEFAULT_BLOCK_IMPORTANCE`. Because the rotations are already character-space,
+no rotation is composed: each joint is the sum of its ancestors' rotated rest offsets, two batched
+products rather than one step per hierarchy level. That keeps batch-32 training launch-bound at
+about 1.2× its cost without the term. The summary reports `val_joint_position_error_m`, the mean
+Euclidean joint error on the held-out tail; it is comparable across checkpoints, unlike the loss.
 
 ## The dataset has to contain the motion you want
 

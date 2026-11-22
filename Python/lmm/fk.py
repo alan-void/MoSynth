@@ -144,6 +144,19 @@ class Hierarchy:
                 torch.as_tensor(bones, dtype=torch.long, device=device),
                 torch.as_tensor(self.parents[bones], dtype=torch.long, device=device)))
 
+        # For positions from character-space rotations: each bone's parent (the root its own, its
+        # offset being zero), and ancestry[j, k] = 1 when k is j or one of j's ancestors.
+        self.parent_or_self = torch.as_tensor(
+            np.where(self.parents < 0, np.arange(self.n_bones), self.parents),
+            dtype=torch.long, device=device)
+        ancestry = np.zeros((self.n_bones, self.n_bones), dtype=np.float32)
+        for j in range(self.n_bones):
+            k = j
+            while k >= 0:
+                ancestry[j, k] = 1.0
+                k = int(self.parents[k])
+        self.ancestry = torch.as_tensor(ancestry, device=device)
+
 
 def forward_kinematics(local_six: torch.Tensor, root_height: torch.Tensor,
                        offsets: torch.Tensor, hierarchy: Hierarchy) -> tuple:
@@ -176,6 +189,30 @@ def forward_kinematics(local_six: torch.Tensor, root_height: torch.Tensor,
         ).squeeze(-1)
 
     return positions, rotations
+
+
+def positions_from_character_rotations(rotations: torch.Tensor, root_height: torch.Tensor,
+                                       offsets: torch.Tensor, hierarchy: Hierarchy) -> torch.Tensor:
+    """
+    Character-space joint positions from rotations that are already character-space.
+
+    The half of :func:`forward_kinematics` a model predicting character-space rotations needs. No
+    rotation is composed, so a joint is its root height plus the sum of the rotated offsets along
+    its chain, and the whole skeleton is two batched products rather than one step per level.
+
+    :param rotations: (m, n_bones, 3, 3) character-space rotation matrices.
+    :param root_height: (m,) the root bone's height above the ground plane.
+    :param offsets: (n_bones, 3) rest offsets, as :func:`rest_offsets` returns them.
+    :param hierarchy: the bone tree, on the same device.
+    :return: (m, n_bones, 3).
+    """
+    offsets = offsets.to(rotations.dtype)
+    hung = (rotations[:, hierarchy.parent_or_self] @ offsets.unsqueeze(-1)).squeeze(-1)
+    positions = torch.einsum('jk,mkc->mjc', hierarchy.ancestry.to(rotations.dtype), hung)
+
+    root = torch.zeros_like(positions[:, :1])
+    root[..., 1] = root_height.unsqueeze(-1)
+    return positions + root
 
 
 def character_vector_from_fk(local_six: torch.Tensor, root_height: torch.Tensor,

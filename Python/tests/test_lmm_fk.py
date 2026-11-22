@@ -89,6 +89,15 @@ class AgainstTheDatabaseTests(unittest.TestCase):
             character.numpy(), lmm_dataset.character_vector(self.training_set, self.spec),
             rtol=0, atol=1e-5)
 
+    def test_character_space_rotations_give_every_joint_position(self):
+        # The form a model predicting character-space rotations (PFNN) charges its joints through.
+        rotations = lmm_fk.six_d_to_matrix(torch.from_numpy(np.ascontiguousarray(self.rotations)))
+        positions = lmm_fk.positions_from_character_rotations(
+            rotations, torch.from_numpy(self.height),
+            torch.from_numpy(self.spec.rest_offsets), self.hierarchy)
+
+        np.testing.assert_allclose(positions.numpy(), self.positions, rtol=0, atol=1e-5)
+
     def test_the_rest_offsets_are_the_same_from_any_frame(self):
         # If they were not, recovering them from frame 0 would silently encode that frame's pose
         # into every reconstruction.
