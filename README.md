@@ -1,6 +1,6 @@
 # MoSynth
 
-A Unity testbed for comparing character locomotion synthesis methods on equal terms:
+A Unity framework for comparing character locomotion synthesis methods on equal terms:
 
 - **motion matching** (MM)
 - **motion fields** (MF)
