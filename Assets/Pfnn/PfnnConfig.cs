@@ -111,7 +111,7 @@ public class PfnnConfig : ScriptableObject, IPoseSetSource
     // --- Artefacts --------------------------------------------------------------------------
 
     /// <summary>The extracted pose database: one row per frame of the assigned clips.</summary>
-    public string GetPoseDatabasePath() => Path.Combine(GetAssetPath(), name + ".mmpose");
+    public string GetPoseDatabasePath() => Path.Combine(GetAssetPath(), name + PoseSerializer.FileExtension);
 
     /// <summary>The trained network for <see cref="seed"/>, shipped with the player.</summary>
     public string GetCheckpointPath() => GetCheckpointPath(seed);

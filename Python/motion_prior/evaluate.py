@@ -111,7 +111,7 @@ def write_outputs(out: str, loaded: prior_io.LoadedPrior, scored: list[dict]) ->
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.strip().split('\n')[0])
     parser.add_argument('sweep', help='sweep folder recorded with recordFullPose on')
-    parser.add_argument('--database', required=True, help='folder holding the reference .mmpose')
+    parser.add_argument('--database', required=True, help='folder holding the reference .posedb')
     parser.add_argument('--name', help='database name; defaults to the folder name')
     parser.add_argument('--checkpoint', action='append', required=True,
                         help='a .prior.pt to score with; repeat for several')

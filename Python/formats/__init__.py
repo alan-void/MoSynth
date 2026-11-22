@@ -1,1 +1,1 @@
-"""Readers for the binary databases Unity bakes (.mmpose, .mmfeatures)."""
+"""Readers for the binary databases Unity bakes (.posedb, .mmfeatures)."""

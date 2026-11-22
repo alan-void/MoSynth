@@ -77,16 +77,16 @@ them follows from them.
 
 ### 3.4 Bake
 
-`StyleTransferConfig` (§5.2) bakes its own `.mmpose`, as `PfnnConfig` does. Gait phase and contacts
-are already in that file. The one thing it lacks is **which style each clip is**, since `.mmpose`
+`StyleTransferConfig` (§5.2) bakes its own `.posedb`, as `PfnnConfig` does. Gait phase and contacts
+are already in that file. The one thing it lacks is **which style each clip is**, since `.posedb`
 clip entries carry only start/end. Two options:
 
 - **(a) Sidecar, recommended for v1.** At bake time the config writes
   `<name>.style_labels.json`: one `{style, gait}` entry per clip, in database clip order. C# writes
-  it next to the `.mmpose` and Python reads it. A training run checks the clip count against the
-  `.mmpose` and refuses on a mismatch, which is the same content check the project already uses
+  it next to the `.posedb` and Python reads it. A training run checks the clip count against the
+  `.posedb` and refuses on a mismatch, which is the same content check the project already uses
   instead of version numbers.
-- **(b) Revive the `.mmpose` tag block.** `AGENTS.md` keeps it dead *until something wants to read
+- **(b) Revive the `.posedb` tag block.** `AGENTS.md` keeps it dead *until something wants to read
   it*, and this is the first consumer. It is cleaner long term, because every database would carry
   its tags, but it costs a full database regeneration and touches both readers. **This is your call.**
   The rest of the design works either way.
@@ -153,7 +153,7 @@ MM through the database), so phase can come from them for any method.
   phase extrapolates at the last stride's rate. At a footfall the remaining error is closed by a
   critically damped spring, not a snap, so phase stays continuous.
 - **The trainer computes `x_t`'s phase with a Python port of this same causal rule** from the
-  `.mmpose` contact flags, *not* from the baked phase. The network then trains on the phase it will
+  `.posedb` contact flags, *not* from the baked phase. The network then trains on the phase it will
   see at runtime, extrapolation lag included. Add an agreement check like
   `MoSynth/Pfnn/Check Training Agreement` that runs both implementations on the same frames.
 
@@ -373,9 +373,9 @@ Both halves are written against this section. Change it here first.
 
 - Tag hierarchy: `style.<StyleName>` (description from `Dataset_List.csv`) and `gait.<Code>`
   (`FW BW SW FR BR SR ID TR1 TR2 TR3`). Each clip has exactly one of each, as a whole-clip channel (one key at 0)
-- `StyleTransferConfig` bakes `<name>.mmpose` plus `<name>.style_labels.json`:
+- `StyleTransferConfig` bakes `<name>.posedb` plus `<name>.style_labels.json`:
   `{"clips": [{"style": "<TagName>", "gait": "<TagName>"}, ...]}`, one entry per database clip in database clip
-  order. `mirrorClips` must be off. Python refuses a label count that differs from the `.mmpose` clip count
+  order. `mirrorClips` must be off. Python refuses a label count that differs from the `.posedb` clip count
 
 ### 10.3 `OnlineGaitPhase` (C# in `AnimationTools/Runtime/Animation/`, Python port in `style/phase.py`)
 

@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 namespace AnimationTools.Tests
 {
 /// <summary>
-/// Round-trip coverage for the .mmpose format. The file carries a skeleton block ahead of the
+/// Round-trip coverage for the .posedb format. The file carries a skeleton block ahead of the
 /// poses — C# does not need it, but the Python half has no ScriptableObject to read the bone tree
 /// from — and nothing in the format is versioned, so that block is also what catches a database
 /// extracted over a different rig. Both halves are exercised here.
@@ -194,7 +194,7 @@ public class PoseSerializerTests
         new PoseSerializer().Serialize(written, _directory, "db");
         written.Dispose();
 
-        var path = Path.Combine(_directory, "db.mmpose");
+        var path = Path.Combine(_directory, "db" + PoseSerializer.FileExtension);
         var bytes = File.ReadAllBytes(path);
         File.WriteAllBytes(path, bytes[..(bytes.Length - 40)]);
 

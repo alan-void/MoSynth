@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from training.seeding import seed_everything  # noqa: E402
-from test_pose_set_importer import write_mmpose  # noqa: E402
+from test_pose_set_importer import write_posedb  # noqa: E402
 
 
 def _draws():
@@ -45,7 +45,7 @@ class MotionFieldTrainerSeedTests(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         poses = 24
-        write_mmpose(os.path.join(self.folder.name, 'tiny.mmpose'), poses,
+        write_posedb(os.path.join(self.folder.name, 'tiny.posedb'), poses,
                      ['root', 'spine', 'foot_l', 'foot_r'], [-1, 0, 0, 0],
                      np.linspace(0.0, 1.0, poses), np.ones(poses))
 

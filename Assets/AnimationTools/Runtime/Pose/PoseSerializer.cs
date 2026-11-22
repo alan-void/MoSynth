@@ -11,17 +11,20 @@ namespace AnimationTools
 using static AnimationTools.BinarySerializerExtensions;
 
 /// <summary>
-/// Reads and writes a <see cref="PoseSet"/> as a <c>.mmpose</c> file, which Python reads too.
+/// Reads and writes a <see cref="PoseSet"/> as a <c>.posedb</c> file, which Python reads too.
 /// See openwiki/animation-tools/on-disk-formats.md.
 /// </summary>
 public class PoseSerializer
 {
-    /// <summary>Writes <paramref name="poseSet"/> to <c>path/fileName.mmpose</c>, creating the folder.</summary>
+    /// <summary>Extension of a pose database file, dot included.</summary>
+    public const string FileExtension = ".posedb";
+
+    /// <summary>Writes <paramref name="poseSet"/> to <c>path/fileName.posedb</c>, creating the folder.</summary>
     public void Serialize(PoseSet poseSet, string path, string fileName)
     {
         Directory.CreateDirectory(path);
 
-        using (var stream = File.Open(Path.Combine(path, fileName + ".mmpose"), FileMode.Create))
+        using (var stream = File.Open(Path.Combine(path, fileName + FileExtension), FileMode.Create))
         {
             using (var writer = new BinaryWriter(stream, Encoding.UTF8))
             {
@@ -73,7 +76,7 @@ public class PoseSerializer
     }
 
     /// <summary>
-    /// Reads <c>path/fileName.mmpose</c> over <paramref name="skeleton"/>. False when the file is
+    /// Reads <c>path/fileName.posedb</c> over <paramref name="skeleton"/>. False when the file is
     /// missing, truncated, was extracted over a different bone tree, or flags contacts on bones
     /// other than <paramref name="contactBoneNames"/>, in that order.
     /// </summary>
@@ -83,7 +86,7 @@ public class PoseSerializer
         poseSet = new PoseSet();
         if (skeleton == null || !skeleton.IsSet) return false;
 
-        var posePath = Path.Combine(path, fileName + ".mmpose");
+        var posePath = Path.Combine(path, fileName + FileExtension);
         if (!File.Exists(posePath))
             return false;
 
@@ -115,7 +118,7 @@ public class PoseSerializer
                 // whose two bone counts disagree with each other — a truncated or corrupt write.
                 if (jointCount != skeleton.BoneCount)
                 {
-                    Debug.LogError($"\"{fileName}.mmpose\" says {jointCount} joints in its pose header but " +
+                    Debug.LogError($"\"{fileName}{FileExtension}\" says {jointCount} joints in its pose header but " +
                                    $"{skeleton.BoneCount} in its skeleton block; the file is corrupt. " +
                                    "Regenerate the databases.");
                     return false;
@@ -135,7 +138,7 @@ public class PoseSerializer
                 {
                     if (reader.Read(buffer, 0, byteCount) == byteCount) return true;
 
-                    Debug.LogError($"\"{fileName}.mmpose\" ends inside pose {poseIndex} of {poseCount}; " +
+                    Debug.LogError($"\"{fileName}{FileExtension}\" ends inside pose {poseIndex} of {poseCount}; " +
                                    "the file is truncated. Regenerate the databases.");
                     return false;
                 }
@@ -195,7 +198,7 @@ public class PoseSerializer
 
                     if (stream.Length - stream.Position < (long)contacts.Count * sizeof(uint))
                     {
-                        Debug.LogError($"\"{fileName}.mmpose\" ends inside pose {i} of {poseCount}; " +
+                        Debug.LogError($"\"{fileName}{FileExtension}\" ends inside pose {i} of {poseCount}; " +
                                        "the file is truncated. Regenerate the databases.");
                         return false;
                     }
@@ -253,7 +256,7 @@ public class PoseSerializer
     {
         if (stream.Length - stream.Position < (long)poseCount * 2 * sizeof(float))
         {
-            Debug.LogError($"\"{fileName}.mmpose\" ends before its gait phase block; it is truncated, or " +
+            Debug.LogError($"\"{fileName}{FileExtension}\" ends before its gait phase block; it is truncated, or " +
                            "predates the block. Regenerate the databases.");
             return false;
         }
@@ -305,7 +308,7 @@ public class PoseSerializer
 
         if (stored == null)
         {
-            Debug.LogError($"\"{fileName}.mmpose\" has no readable contact bone block; it predates the block " +
+            Debug.LogError($"\"{fileName}{FileExtension}\" has no readable contact bone block; it predates the block " +
                            "or is corrupt. Regenerate the databases.");
             return false;
         }
@@ -313,7 +316,7 @@ public class PoseSerializer
         expected ??= Array.Empty<string>();
         if (ContactBoneSources.SameNames(stored, expected)) return true;
 
-        Debug.LogError($"\"{fileName}.mmpose\" flags contacts on {ContactBoneSources.Describe(stored)} but " +
+        Debug.LogError($"\"{fileName}{FileExtension}\" flags contacts on {ContactBoneSources.Describe(stored)} but " +
                        $"the config lists {ContactBoneSources.Describe(expected)} — regenerate the database.");
         return false;
     }
@@ -349,7 +352,7 @@ public class PoseSerializer
         var boneCount = (int)reader.ReadUInt32();
         if (boneCount != skeleton.BoneCount)
         {
-            Debug.LogError($"\"{fileName}.mmpose\" was built over a skeleton of {boneCount} bones but " +
+            Debug.LogError($"\"{fileName}{FileExtension}\" was built over a skeleton of {boneCount} bones but " +
                            $"\"{skeleton.Name}\" has {skeleton.BoneCount} — regenerate the database.");
             return false;
         }
@@ -363,14 +366,14 @@ public class PoseSerializer
 
             if (name != skeleton.GetBone(i).Name)
             {
-                Debug.LogError($"\"{fileName}.mmpose\" has \"{name}\" at bone {i} but \"{skeleton.Name}\" " +
+                Debug.LogError($"\"{fileName}{FileExtension}\" has \"{name}\" at bone {i} but \"{skeleton.Name}\" " +
                                $"has \"{skeleton.GetBone(i).Name}\" — regenerate the database.");
                 return false;
             }
 
             if (parentIndex != skeleton.GetParentIndex(i))
             {
-                Debug.LogError($"\"{fileName}.mmpose\" parents bone {i} (\"{name}\") to {parentIndex} but " +
+                Debug.LogError($"\"{fileName}{FileExtension}\" parents bone {i} (\"{name}\") to {parentIndex} but " +
                                $"\"{skeleton.Name}\" parents it to {skeleton.GetParentIndex(i)} — " +
                                "regenerate the database.");
                 return false;

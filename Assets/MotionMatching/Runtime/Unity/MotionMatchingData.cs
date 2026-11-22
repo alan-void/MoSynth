@@ -61,7 +61,7 @@ public class MotionMatchingData : ScriptableObject, IPoseSetSource
 
     /// <summary>
     /// Whether this asset describes a feature vector at all. False makes it a pose-only database:
-    /// the generator bakes the .mmpose and skips the .mmfeatures, and <see cref="MotionMatchingStage"/>
+    /// the generator bakes the .posedb and skips the .mmfeatures, and <see cref="MotionMatchingStage"/>
     /// refuses it, since with no channels every frame scores identically.
     /// </summary>
     public bool HasFeatureChannels => trajectoryFeatures.Count > 0 || poseFeatures.Count > 0;

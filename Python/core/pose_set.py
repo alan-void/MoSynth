@@ -8,7 +8,7 @@ class PoseSet:
     A pose database as the Python side sees it: the frames of every animation clip,
     concatenated, sharing one skeleton and one frame rate.
 
-    The Python mirror of the C# ``PoseSet``, read from ``.mmpose`` by
+    The Python mirror of the C# ``PoseSet``, read from ``.posedb`` by
     ``formats.pose_set_importer.deserialize_pose_set``.
 
     Frames are indexed globally across the database, so callers must not assume frame

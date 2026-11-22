@@ -15,7 +15,7 @@ namespace Style
 /// <remarks>
 /// Owns its pose database, as <c>PfnnConfig</c> does. Which style and gait each clip is comes from
 /// its whole-clip tags and is baked beside the database as <c>&lt;name&gt;.style_labels.json</c>,
-/// because the <c>.mmpose</c> clip table carries only frame ranges.
+/// because the <c>.posedb</c> clip table carries only frame ranges.
 /// </remarks>
 [CreateAssetMenu(fileName = "StyleTransferConfig", menuName = "MoSynth/Style Transfer Config")]
 public class StyleTransferConfig : ScriptableObject, IPoseSetSource
@@ -125,7 +125,7 @@ public class StyleTransferConfig : ScriptableObject, IPoseSetSource
 
     // --- Artefacts --------------------------------------------------------------------------
 
-    public string GetPoseDatabasePath() => Path.Combine(GetAssetPath(), name + ".mmpose");
+    public string GetPoseDatabasePath() => Path.Combine(GetAssetPath(), name + PoseSerializer.FileExtension);
 
     /// <summary>One <c>{style, gait}</c> entry per database clip, in database clip order.</summary>
     public string GetLabelsPath() => Path.Combine(GetAssetPath(), name + ".style_labels.json");

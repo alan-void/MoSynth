@@ -61,7 +61,7 @@ def train(dataset: PriorDataset, kind: str, hyper: dict, steps: int, batch_size:
 
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.strip().split('\n')[0])
-    parser.add_argument('database', help='folder holding the .mmpose')
+    parser.add_argument('database', help='folder holding the .posedb')
     parser.add_argument('--name', help='database name; defaults to the folder name')
     parser.add_argument('--kind', required=True, choices=sorted(KINDS))
     parser.add_argument('--seed', type=int, default=42)

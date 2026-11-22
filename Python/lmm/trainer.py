@@ -452,7 +452,7 @@ def refit_stepper(checkpoint_path: str, data_dir: str, db_name: str,
 
     Skips the expensive autoencoder, whose baked latents the stepper is fitted against.
 
-    Reads the ``.mmfeatures`` alone, not the ``.mmpose``: everything else is in the checkpoint,
+    Reads the ``.mmfeatures`` alone, not the ``.posedb``: everything else is in the checkpoint,
     including ``latent_valid``, so there is one definition of which frames carry a latent.
 
     :param out_path: where to write; the checkpoint is overwritten in place when this is None.

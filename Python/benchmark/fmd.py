@@ -192,7 +192,7 @@ def load_runs(sweep: str) -> tuple[list[dict], float]:
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.strip().split('\n')[0])
     parser.add_argument('sweep', help='sweep folder recorded with recordFullPose on')
-    parser.add_argument('--database', required=True, help='folder holding the reference .mmpose')
+    parser.add_argument('--database', required=True, help='folder holding the reference .posedb')
     parser.add_argument('--name', help='database name; defaults to the folder name')
     parser.add_argument('--window', type=int, default=30, help='window length in frames')
     parser.add_argument('--stride', type=int, default=5, help='window stride when scoring')

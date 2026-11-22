@@ -82,7 +82,7 @@ public class LmmConfigEditor : UnityEditor.Editor
         var databasePath = config.mmData.GetAssetPath();
         EditorGUILayout.LabelField("Source", ProjectRelative(databasePath));
 
-        var poses = Path.Combine(databasePath, config.mmData.name + ".mmpose");
+        var poses = Path.Combine(databasePath, config.mmData.name + PoseSerializer.FileExtension);
         var features = Path.Combine(databasePath, config.mmData.name + ".mmfeatures");
 
         if (File.Exists(poses) && File.Exists(features)) return;

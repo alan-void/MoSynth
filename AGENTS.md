@@ -116,7 +116,7 @@ is the identity. v1 is validated over motion matching.
   network trains on the Python phase and runs on the C# one. Golden vectors in
   `Python/tests/fixtures/online_gait_phase_golden.json` are asserted by both suites
 - **Style labels** come from the `<name>.style_labels.json` sidecar the config bakes beside the
-  `.mmpose`: one `{style, gait}` entry per clip, in database clip order, so `mirrorClips` must be
+  `.posedb`: one `{style, gait}` entry per clip, in database clip order, so `mirrorClips` must be
   off. Each clip carries one whole-clip tag under the config's style root and one under its gait root
 - **Tags live under `Assets/Resources/GameplayTags`**, because `GameplayTagConfig` only loads from
   `Resources`; `HundredStyleClipSetup` creates them there
@@ -327,7 +327,7 @@ Python/                              [one package per subsystem; see "Python mod
 │   └── quaternions.py               [quaternion utilities]
 ├── formats/                         [readers for the binary databases Unity bakes]
 │   ├── binary_reading.py            [BinaryWriter primitives shared by the format readers]
-│   ├── pose_set_importer.py         [.mmpose reader]
+│   ├── pose_set_importer.py         [.posedb reader]
 │   └── feature_set_importer.py      [.mmfeatures reader: matching feature vectors + schema]
 ├── training/                        [what PFNN and LMM both train on]
 │   ├── training_data.py             [per-frame arrays a PFNN/LMM model trains on, + .npz]
@@ -569,7 +569,7 @@ A method run per seed is reduced over paths per seed first, then shown as the me
 values ± a 95% Student's t interval over them (the seeds, not the paths, are the independent draws);
 a sweep with no `seed` column reduces exactly as it always did.
 
-`python -m benchmark.fmd <sweep-folder> --database <folder with the .mmpose>` scores naturalness as a
+`python -m benchmark.fmd <sweep-folder> --database <folder with the .posedb>` scores naturalness as a
 Fréchet Motion Distance: an autoencoder trained on the database's one-second windows, and the Fréchet
 distance between Gaussians fitted to database and generated latents. It needs a sweep recorded with
 `recordFullPose` on, and writes `fmd.csv` / `fmd_runs.csv` (which carries each run's seed) into the sweep folder. **Read the matched
@@ -625,7 +625,7 @@ the adversarial critic only knows the failures its `CORRUPTIONS` list makes. A n
   under the wrong label. Every trainer seeds `random`, numpy and torch through
   `training.seeding.seed_everything`
 - **Motion database**: `MoSynth/Database/Regenerate Motion Matching Databases` rebuilds every
-  `MotionMatchingData` asset's `.mmpose` and `.mmfeatures`. Run it after any change to an extraction
+  `MotionMatchingData` asset's `.posedb` and `.mmfeatures`. Run it after any change to an extraction
   format or a feature definition — the files are unversioned, and a stale one is refused rather than
   silently misread only because each carries a schema block to check against
 
@@ -667,7 +667,7 @@ When adding a new `MoSynthStage`:
 - `GaitPhaseComponent` is the first one: a clip's footfall anchors plus the per-clip settings they
   were detected with. `GaitPhase` turns anchors into phase, and **is the only implementation of that
   rule** — `PoseExtractor` evaluates it at bake time and writes phase and its rate into the
-  `.mmpose`, so Python reads it instead of reconstructing it from contacts. A stretch with no anchors
+  `.posedb`, so Python reads it instead of reconstructing it from contacts. A stretch with no anchors
   is answered by ground speed, **one frame at a time**: a standing frame sweeps at a fixed period so
   a model can learn a stationary pose across the whole cycle, a moving one holds the phase at rate 0
   and is dropped. Judging the stretch as a whole instead discards the stand with it, because a clip
@@ -708,7 +708,7 @@ When adding a new `MoSynthStage`:
   so a mode follows the cursor by sampling `mousePosition` on repaint rather than relying on
   `MouseMove`. `Add Component` and the lane list live in the timeline's draggable left gutter, not
   the toolbar
-- The `Tag` struct, `PoseSet.AddTag` and the `.mmpose` tag block are **still** a dead subsystem, but
+- The `Tag` struct, `PoseSet.AddTag` and the `.posedb` tag block are **still** a dead subsystem, but
   no longer for want of an author: `AnimationTagComponent` is one and is deliberately not wired to
   it, because nothing downstream reads tags out of the database and doing so would cost a full
   database regeneration for dead weight. Leave the dead code alone until something wants to read it
@@ -728,9 +728,9 @@ When adding a new `MoSynthStage`:
 - `MotionMatchingData` and `MotionFieldConfig` each carry an explicit T-pose `Skeleton` field whose root is the rig's real root bone — the pose skeleton is identical to each clip's skeleton, so nothing is prepended at load. The compatibility check is therefore `Skeleton.StructurallyEqual`, not a shifted comparison
 - Neither config has a configurable simulation-frame bone anymore: `SimulationFrameDef.Default(skeleton)` always sets the reference bone to the skeleton root (bone 0) and the forward axis to that bone's rest forward (`Skeleton.RestLocalAxis(0, math.forward())`); `PoseSet.SimulationFrame` is a computed property returning this default. That reference bone is what `SimulationFrame.Compute`/`ComputeVelocity` (`Assets/AnimationTools/Runtime/Pose/SimulationFrame.cs`) derives the ground-projected, yaw-only character frame from — that frame is never stored on the pose, only computed on demand from a `SimulationFrameDef { ReferenceBoneIndex, ForwardAxisLocal }`
 - Both assets expose `TryValidate(out string error)`. `GetOrImportPoseSet()`/`GetOrImportFeatureSet()` return null silently when it fails, because `OnValidate` reaches them every Inspector repaint; the custom Inspector shows the reason in a HelpBox and disables Generate. `SkeletonAnimation` follows the same pattern
-- **Contact bones are one ordered `contactBones` list per config** (`MotionMatchingData`, `MotionFieldConfig`, `PfnnConfig`; LMM uses its `mmData`'s). The pose layout carries one contact Bool per listed bone, in list order, and an empty list means no contact channels — nothing falls back to a name heuristic at bake or run time; the heuristic lives only behind each editor's "Find Toes" button. Today every list holds the two toes. `MotionSynthesisComponent` has no list of its own: in `Awake`, before the layout is built, it **adopts** the list from every stage implementing `IContactBoneSource`, and disables itself if they disagree, because a `PoseSet` frame can only be copied into a pipeline pose with the same layout. `.mmpose` stores the list's bone names after the skeleton block and refuses a file whose names differ; PFNN/LMM checkpoints store them too, and one saved without them loads as a legacy two-contact model checked by count only. With mirroring on, every listed bone's counterpart must be listed as well
-- The `.mmskeleton` format is gone. C# takes the skeleton from the config's own field, but Python has no ScriptableObject to read, so `.mmpose` opens with a skeleton block — per bone: name, parent index, rest local position, rest local rotation — written by `PoseSerializer.WriteSkeleton` and read by `formats.pose_set_importer.read_skeleton`, which derives the same structural simulation frame (reference bone 0, forward axis from that bone's rest rotation) rather than reading it as separate fields. Keeping it in the same file as the poses is what stops the two drifting apart
-- **Neither `.mmpose` nor `.mmfeatures` is versioned**, by decision: everything is regenerated when a format moves, so a version byte guards nothing. A stale `.mmpose` is caught instead by `ReadAndCheckSkeleton`, which compares the file's bone names and parent indices against the config's skeleton — real data validation, and it catches more than a version number would. The `.mfembed.npz` has no schema version and no database hash either: `load_embedding` checks only that the state count matches, so **recompute the UMAP embedding after every Generate Pose Database** or the visualizer will draw a stale cloud as if it were current
+- **Contact bones are one ordered `contactBones` list per config** (`MotionMatchingData`, `MotionFieldConfig`, `PfnnConfig`; LMM uses its `mmData`'s). The pose layout carries one contact Bool per listed bone, in list order, and an empty list means no contact channels — nothing falls back to a name heuristic at bake or run time; the heuristic lives only behind each editor's "Find Toes" button. Today every list holds the two toes. `MotionSynthesisComponent` has no list of its own: in `Awake`, before the layout is built, it **adopts** the list from every stage implementing `IContactBoneSource`, and disables itself if they disagree, because a `PoseSet` frame can only be copied into a pipeline pose with the same layout. `.posedb` stores the list's bone names after the skeleton block and refuses a file whose names differ; PFNN/LMM checkpoints store them too, and one saved without them loads as a legacy two-contact model checked by count only. With mirroring on, every listed bone's counterpart must be listed as well
+- The `.mmskeleton` format is gone. C# takes the skeleton from the config's own field, but Python has no ScriptableObject to read, so `.posedb` opens with a skeleton block — per bone: name, parent index, rest local position, rest local rotation — written by `PoseSerializer.WriteSkeleton` and read by `formats.pose_set_importer.read_skeleton`, which derives the same structural simulation frame (reference bone 0, forward axis from that bone's rest rotation) rather than reading it as separate fields. Keeping it in the same file as the poses is what stops the two drifting apart
+- **Neither `.posedb` nor `.mmfeatures` is versioned**, by decision: everything is regenerated when a format moves, so a version byte guards nothing. A stale `.posedb` is caught instead by `ReadAndCheckSkeleton`, which compares the file's bone names and parent indices against the config's skeleton — real data validation, and it catches more than a version number would. The `.mfembed.npz` has no schema version and no database hash either: `load_embedding` checks only that the state count matches, so **recompute the UMAP embedding after every Generate Pose Database** or the visualizer will draw a stale cloud as if it were current
 
 ### Pose Data Handling
 - `PoseBuffer` is mutable and used during synthesis; holds positions, rotations, velocities, and contact states

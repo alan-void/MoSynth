@@ -18,7 +18,7 @@ whoever is training. :meth:`TrainingSet.pose_vector` offers one such packing, an
 :meth:`TrainingSet.trajectory_window` samples a trajectory at whatever offsets a model
 wants; both are conveniences rather than formats.
 
-What is *derived* here, and why it cannot simply be read out of the ``.mmpose``:
+What is *derived* here, and why it cannot simply be read out of the ``.posedb``:
 
 * Poses are stored parent-local with bone 0 in world space, so joint positions in the
   character frame need forward kinematics and then the frame transform.
@@ -141,7 +141,7 @@ class TrainingSet:
     :param root_yaw_rate: (n,) rate of change of the character frame's heading, rad/s.
     :param contacts: (n, n_contacts) float32 contact flags, one per contact bone, in the order
         of :attr:`contact_bone_names`.
-    :param phase: (n,) gait phase in [0, 2*pi), read off the ``.mmpose`` -- Unity evaluates
+    :param phase: (n,) gait phase in [0, 2*pi), read off the ``.posedb`` -- Unity evaluates
         it from each clip's authored footfalls.
     :param phase_rate: (n,) rate of change of the unwrapped phase, rad/s. Zero marks a
         clip with no measurable gait cycle.

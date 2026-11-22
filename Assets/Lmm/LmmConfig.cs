@@ -28,7 +28,7 @@ public class LmmConfig : ScriptableObject
 
     // --- Database ---------------------------------------------------------------------------
 
-    [Tooltip("The database this learns. Both its .mmpose and its .mmfeatures are read, so it must " +
+    [Tooltip("The database this learns. Both its .posedb and its .mmfeatures are read, so it must " +
              "author feature channels — a pose-only asset has no query vector to learn against.")]
     public MotionMatchingData mmData;
 

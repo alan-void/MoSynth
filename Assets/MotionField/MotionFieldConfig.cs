@@ -12,7 +12,7 @@ namespace MotionField
 /// used to train and run the value function over it.
 /// </summary>
 /// <remarks>
-/// Produces its own .mmpose through <see cref="IPoseSetSource"/> and carries no matching features:
+/// Produces its own .posedb through <see cref="IPoseSetSource"/> and carries no matching features:
 /// a motion field searches on full-body pose and velocity. See
 /// openwiki/motion-field/config-and-training.md.
 /// </remarks>
@@ -252,7 +252,7 @@ public class MotionFieldConfig : ScriptableObject, IPoseSetSource
     // --- Motion field artefacts -------------------------------------------------------------
 
     /// <summary>The extracted pose database: one row per frame of the assigned clips.</summary>
-    public string GetPoseDatabasePath() => Path.Combine(GetAssetPath(), name + ".mmpose");
+    public string GetPoseDatabasePath() => Path.Combine(GetAssetPath(), name + PoseSerializer.FileExtension);
 
     /// <summary>The trained value function for <see cref="seed"/>, shipped with the player.</summary>
     public string GetValueFunctionPath() => GetValueFunctionPath(seed);
@@ -283,7 +283,7 @@ public class MotionFieldConfig : ScriptableObject, IPoseSetSource
     /// <remarks>
     /// Set by Generate Pose Database and cleared by any inspector edit, since the change check cannot
     /// tell which field moved. Defaults true so an asset without the field does not demand a
-    /// rebuild; a never-generated config is detected by the missing <c>.mmpose</c>, not this flag.
+    /// rebuild; a never-generated config is detected by the missing <c>.posedb</c>, not this flag.
     /// </remarks>
     [HideInInspector] public bool hasPoseDatabase = true;
 

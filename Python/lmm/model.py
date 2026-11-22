@@ -166,7 +166,7 @@ class Stepper(Mlp):
     """
     Advances the state ``[X Z]`` a frame at a time, so the database need not be played.
 
-    Replaces walking the ``.mmpose`` between searches. It takes **exactly the vector the
+    Replaces walking the ``.posedb`` between searches. It takes **exactly the vector the
     decompressor takes**, so the stage carries one copy of ``(X, Z)`` for both networks.
 
     It answers with a **rate per second**, not the next state: the stage integrates

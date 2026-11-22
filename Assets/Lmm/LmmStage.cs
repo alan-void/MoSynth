@@ -18,7 +18,7 @@ public enum LmmMode
 {
     /// <summary>
     /// The decompressor only: the database is still searched and played, but the pose is
-    /// reconstructed from a latent instead of read out of the <c>.mmpose</c>.
+    /// reconstructed from a latent instead of read out of the <c>.posedb</c>.
     /// </summary>
     DecompressorOnly,
 

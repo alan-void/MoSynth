@@ -36,7 +36,7 @@ public class MotionMatchingDataEditor : UnityEditor.Editor
     /// </summary>
     /// <remarks>
     /// Each step depends on the one before. An asset with no feature channels bakes only the
-    /// .mmpose, which Python and the pose visualizer can still use.
+    /// .posedb, which Python and the pose visualizer can still use.
     /// </remarks>
     public static void GenerateDatabases(MotionMatchingData mmData)
     {

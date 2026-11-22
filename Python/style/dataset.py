@@ -1,8 +1,8 @@
 """
 Turns a labelled 100STYLE database into the pairs, inputs and targets the style network trains on.
 
-The database is one ``.mmpose`` holding every style's clips, plus a ``<name>.style_labels.json``
-sidecar that says which style and gait each clip is -- the ``.mmpose`` clip table carries only
+The database is one ``.posedb`` holding every style's clips, plus a ``<name>.style_labels.json``
+sidecar that says which style and gait each clip is -- the ``.posedb`` clip table carries only
 frame ranges. Everything here works in the character frame of :mod:`training.training_data`.
 
 **Pairs.** 100STYLE has no frame-paired data, so each styled frame is paired with the ``Neutral``
@@ -115,7 +115,7 @@ def parse_labels(document: dict, clip_count: int) -> list[ClipLabel]:
     """
     Validate a sidecar document and read its entries.
 
-    :param clip_count: how many clips the ``.mmpose`` holds, in its clip table.
+    :param clip_count: how many clips the ``.posedb`` holds, in its clip table.
     :raises ValueError: a malformed document, an unknown gait, or a count that differs from the
         database's -- the sidecar is then stale, and pairing by position would mislabel clips.
     """
@@ -156,7 +156,7 @@ def labels_for_stored_clips(labels: list[ClipLabel], clips: list, n_frames: int)
     The labels of the clips :func:`core.simulation_frame.clip_ranges` keeps, in order.
 
     That function drops empty clips, so a training set's ``clip_ranges`` can be shorter than the
-    ``.mmpose`` clip table the labels are counted against.
+    ``.posedb`` clip table the labels are counted against.
     """
     return [label for label, clip in zip(labels, clips)
             if min(int(clip['end']), n_frames) > int(clip['start'])]

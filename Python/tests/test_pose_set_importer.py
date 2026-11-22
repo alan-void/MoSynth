@@ -1,5 +1,5 @@
 """
-Reading a ``.mmpose``.
+Reading a ``.posedb``.
 
 The fixtures here write the file the way ``PoseSerializer.Serialize`` does -- the layout written
 up in ``openwiki/animation-tools/on-disk-formats.md`` -- so that the Python reader is checked
@@ -33,7 +33,7 @@ def _csharp_string(text: str) -> bytes:
     return bytes(prefix) + payload
 
 
-def write_mmpose(path: str, n_poses: int, bone_names, parents, phase, phase_rate,
+def write_posedb(path: str, n_poses: int, bone_names, parents, phase, phase_rate,
                  contacts=None, contact_bone_names=('foot_l', 'foot_r')) -> None:
     """
     A minimal database in the on-disk layout, with distinct values everywhere.
@@ -83,7 +83,7 @@ class PhaseBlockTests(unittest.TestCase):
         self.n_poses = 6
         self.phase = np.linspace(0.0, 5.0, self.n_poses).astype(np.float32)
         self.phase_rate = np.arange(self.n_poses, dtype=np.float32) * 0.25
-        write_mmpose(os.path.join(self.directory, 'db.mmpose'), self.n_poses,
+        write_posedb(os.path.join(self.directory, 'db.posedb'), self.n_poses,
                      ['root', 'spine', 'foot'], [-1, 0, 1], self.phase, self.phase_rate,
                      contacts=[(p % 2, (p + 1) % 2) for p in range(self.n_poses)])
 
@@ -106,8 +106,8 @@ class PhaseBlockTests(unittest.TestCase):
     def test_a_file_that_stops_before_the_phase_block_is_refused(self):
         # The format carries no version, so a file missing the block has to be caught by its
         # content being absent rather than by a header saying so.
-        path = os.path.join(self.directory, 'stale.mmpose')
-        write_mmpose(path, self.n_poses, ['root', 'spine', 'foot'], [-1, 0, 1],
+        path = os.path.join(self.directory, 'stale.posedb')
+        write_posedb(path, self.n_poses, ['root', 'spine', 'foot'], [-1, 0, 1],
                      self.phase, self.phase_rate)
         with open(path, 'rb') as handle:
             whole = handle.read()
@@ -129,7 +129,7 @@ class ContactBlockTests(unittest.TestCase):
     def test_three_contact_bones_read_back_by_slot(self):
         names = ('toe_l', 'toe_r', 'hand_l')
         contacts = [(p % 2, (p + 1) % 2, int(p >= 3)) for p in range(self.n_poses)]
-        write_mmpose(os.path.join(self.directory, 'db.mmpose'), self.n_poses,
+        write_posedb(os.path.join(self.directory, 'db.posedb'), self.n_poses,
                      ['root', 'spine', 'foot'], [-1, 0, 1], self.phase, self.phase_rate,
                      contacts=contacts, contact_bone_names=names)
 
@@ -142,7 +142,7 @@ class ContactBlockTests(unittest.TestCase):
         np.testing.assert_allclose(pose_set.phase_rate, self.phase_rate)
 
     def test_no_contact_bones_means_no_contact_columns(self):
-        write_mmpose(os.path.join(self.directory, 'db.mmpose'), self.n_poses,
+        write_posedb(os.path.join(self.directory, 'db.posedb'), self.n_poses,
                      ['root', 'spine', 'foot'], [-1, 0, 1], self.phase, self.phase_rate,
                      contact_bone_names=())
 

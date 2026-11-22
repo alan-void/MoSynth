@@ -14,7 +14,7 @@ namespace AnimationTools
 /// <c>action</c> is answered by every clip annotated below it and the vocabulary can be refined
 /// without re-annotating what already exists.
 /// <para>
-/// Deliberately not written into the <c>.mmpose</c> tag block, since nothing reads tags from the
+/// Deliberately not written into the <c>.posedb</c> tag block, since nothing reads tags from the
 /// pose database. See openwiki/animation-tools/clip-tags.md.
 /// </para>
 /// </remarks>

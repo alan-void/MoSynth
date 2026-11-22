@@ -2,7 +2,7 @@
 Primitives for reading what ``System.IO.BinaryWriter`` writes.
 
 The Python counterpart of C# ``BinarySerializerExtensions``. Every MoSynth binary format --
-``.mmpose``, ``.mmfeatures`` -- is components in order, little-endian, no padding and no
+``.posedb``, ``.mmfeatures`` -- is components in order, little-endian, no padding and no
 length prefixes, with one exception: strings, which C# prefixes with a LEB128 byte count.
 That exception is the whole reason this module exists.
 """

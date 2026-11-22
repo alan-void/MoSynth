@@ -318,7 +318,7 @@ def load_embedding_arrays(path: str, states_count: int = None, log=None):
 def _parse_args(argv=None):
     parser = argparse.ArgumentParser(prog='python -m motion_field.embedding')
     parser.add_argument('--data-dir', required=True,
-                        help='directory containing <db-name>.mmpose')
+                        help='directory containing <db-name>.posedb')
     parser.add_argument('--db-name', default=None,
                         help='database base name (defaults to the data-dir name)')
     parser.add_argument('--out', default=None,

@@ -13,7 +13,7 @@ _CHARACTER_FORWARD = np.array([0.0, 0.0, 1.0], dtype=np.float64)
 
 def read_skeleton(f) -> tuple[Skeleton, int, np.ndarray]:
     """
-    Reads the skeleton block at the head of an open .mmpose file, leaving the stream
+    Reads the skeleton block at the head of an open .posedb file, leaving the stream
     positioned at the contact block (see :func:`read_contact_bones`).
 
     Unity writes this block because the Python side has no ScriptableObject to read the bone
@@ -82,17 +82,17 @@ def read_contact_bones(f) -> list[str]:
 
 def deserialize_pose_set(path: str, file_name: str) -> PoseSet:
     """
-    Reads the .mmpose file from the given path and constructs a PoseSet object.
+    Reads the .posedb file from the given path and constructs a PoseSet object.
 
     The simulation frame definition rides along on the returned object as
     ``sim_frame_bone_index`` and ``sim_frame_forward``, which is everything
     :mod:`core.simulation_frame` needs to derive the character frame of every pose. Both are
     read off the skeleton rather than the file -- see :func:`read_skeleton`.
     """
-    pose_path = os.path.join(path, f"{file_name}.mmpose")
+    pose_path = os.path.join(path, f"{file_name}.posedb")
 
     if not os.path.exists(pose_path):
-        raise FileNotFoundError(f"Could not find {file_name}.mmpose at {path}")
+        raise FileNotFoundError(f"Could not find {file_name}.posedb at {path}")
 
     with open(pose_path, 'rb') as f:
         skeleton, sim_frame_bone_index, sim_frame_forward = read_skeleton(f)
@@ -131,7 +131,7 @@ def deserialize_pose_set(path: str, file_name: str) -> PoseSet:
         phase_block = f.read(n_poses * 8)
         if len(phase_block) < n_poses * 8:
             raise ValueError(
-                f"{file_name}.mmpose ends before its gait phase block; it is truncated, or "
+                f"{file_name}.posedb ends before its gait phase block; it is truncated, or "
                 f"predates the block. Regenerate the databases.")
 
         phase_pairs = np.frombuffer(phase_block, dtype=np.float32).reshape(n_poses, 2)

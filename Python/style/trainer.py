@@ -89,7 +89,7 @@ def train(data_dir: str,
 
     :param data_dir: the database folder under StreamingAssets.
     :param db_name: base file name, i.e. the Unity asset's name. ``<db_name>.style_labels.json``
-        must sit beside the ``.mmpose``.
+        must sit beside the ``.posedb``.
     :param out_path: where to write the ``.style.npz``.
     :param neutral_style: the identity style every other style is paired against.
     :param excluded_styles: style names not to train, on top of the cadence filter.
