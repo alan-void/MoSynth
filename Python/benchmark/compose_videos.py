@@ -203,7 +203,8 @@ class TileSource:
 
 
 def compose_path(path: str, methods: list[tuple[int, str]], runs: dict[tuple[str, str], Run],
-                 out_file: str, tile_width: int, stills: list[float], stills_dir: str) -> int:
+                 out_file: str, tile_width: int, stills: list[float], stills_dir: str,
+                 suffix: str = "") -> int:
     """Writes one comparison video; returns its frame count."""
     present = [run for (_, label) in methods if (run := runs.get((label, path))) is not None]
     first = present[0]
@@ -236,7 +237,7 @@ def compose_path(path: str, methods: list[tuple[int, str]], runs: dict[tuple[str
             writer.send(canvas.tobytes())
             if index in still_frames:
                 os.makedirs(stills_dir, exist_ok=True)
-                name = f"compare_{safe_name(path)}_{int(round(still_frames[index])):02d}.png"
+                name = f"compare_{safe_name(path)}{suffix}_{int(round(still_frames[index])):02d}.png"
                 Image.fromarray(canvas).save(os.path.join(stills_dir, name))
     finally:
         writer.close()
@@ -253,6 +254,11 @@ def main(argv: list[str] | None = None) -> int:
                         help="Width of each tile in pixels; 960 makes a 2x2 grid 1920x1080.")
     parser.add_argument("--stills", type=float, nargs="*", default=[],
                         help="Also save PNG frames at these percentages of each comparison into <sweep>/stills/.")
+    parser.add_argument("--methods", nargs="*", default=None,
+                        help="Only these method labels get a tile (e.g. MotionMatching Pfnn); default all.")
+    parser.add_argument("--tag", default="",
+                        help="Appended to the output names, compare_<path>_<tag>.mp4, so a subset "
+                             "does not overwrite the full comparison.")
     args = parser.parse_args(argv)
 
     # Scaling on read is deliberate; imageio-ffmpeg warns about it once per video otherwise.
@@ -264,15 +270,24 @@ def main(argv: list[str] | None = None) -> int:
         print(f"No video sidecars in {videos_dir}; was the sweep run with recordVideo on?")
         return 1
 
+    if args.methods is not None:
+        unknown = sorted(set(args.methods) - {run.label for run in runs})
+        if unknown:
+            print(f"No videos for method(s) {', '.join(unknown)} in {videos_dir}")
+            return 1
+        runs = [run for run in runs if run.label in args.methods]
+
+    suffix = f"_{safe_name(args.tag)}" if args.tag else ""
+
     # Every method of the sweep gets a tile on every path, so a missing run reads as missing.
     methods = sorted({(run.run_index, run.label) for run in runs})
     by_key = {(run.label, run.path): run for run in runs}
     paths = list(dict.fromkeys(run.path for run in sorted(runs, key=lambda r: (r.path, r.run_index))))
 
     for path in paths:
-        out_file = os.path.join(videos_dir, f"compare_{safe_name(path)}.mp4")
+        out_file = os.path.join(videos_dir, f"compare_{safe_name(path)}{suffix}.mp4")
         frames = compose_path(path, methods, by_key, out_file, args.tile_width, args.stills,
-                              os.path.join(args.sweep, "stills"))
+                              os.path.join(args.sweep, "stills"), suffix)
         print(f"{out_file}: {len(methods)} tile(s), {frames} frame(s)")
 
     return 0
