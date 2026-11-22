@@ -32,6 +32,11 @@ public sealed class GaitPhaseComponent : AnimationClipComponent
     [Min(0f)]
     public float contactVelocityThreshold = GaitMeasure.DefaultContactVelocityThreshold;
 
+    [Tooltip("Height above the bone's lowest heights in the clip within which a toe can count as " +
+             "planted, in metres. Keeps a toe that slows in mid-air from counting as a contact.")]
+    [Min(0f)]
+    public float contactHeightTolerance = GaitMeasure.DefaultContactHeightTolerance;
+
     [Tooltip("Half-width of the median filter over the raw contact flags, in frames. Removes " +
              "chatter; too large erases a short stance.")]
     [Min(0)]
@@ -142,7 +147,7 @@ public sealed class GaitPhaseComponent : AnimationClipComponent
         }
 
         contacts = GaitMeasure.Contacts(clip, skeleton, leftBone, rightBone, clip.startFrame,
-            frameCount, contactVelocityThreshold, smoothingRadius);
+            frameCount, contactVelocityThreshold, contactHeightTolerance, smoothingRadius);
         return true;
     }
 

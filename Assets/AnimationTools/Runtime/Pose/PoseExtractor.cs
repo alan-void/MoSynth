@@ -84,6 +84,7 @@ public static class PoseExtractor
 
         var gait = animationClip.GetComponent<GaitPhaseComponent>();
         var threshold = gait != null ? gait.contactVelocityThreshold : source.ContactVelocityThreshold;
+        var heightTolerance = gait != null ? gait.contactHeightTolerance : GaitMeasure.DefaultContactHeightTolerance;
         var smoothingRadius = gait != null ? gait.smoothingRadius : GaitMeasure.DefaultSmoothingRadius;
 
         var skeleton = animationClip.Skeleton;
@@ -91,7 +92,8 @@ public static class PoseExtractor
         for (var slot = 0; slot < contacts.Count; slot++)
         {
             measured[slot] = GaitMeasure.Contacts(animationClip, skeleton, contacts.GetBoneIndex(slot),
-                animationClip.startFrame, animationClip.FrameCount, threshold, smoothingRadius);
+                animationClip.startFrame, animationClip.FrameCount, threshold,
+                heightTolerance, smoothingRadius);
         }
 
         var sourceSlots = MirrorSourceSlots(contacts, mirror);

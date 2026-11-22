@@ -23,16 +23,27 @@ public static class GaitMeasure
     /// <summary>Foot speed below which a toe counts as planted, in m/s.</summary>
     public const float DefaultContactVelocityThreshold = 0.15f;
 
+    /// <summary>Height above the bone's floor within which a toe can count as planted, in metres.</summary>
+    public const float DefaultContactHeightTolerance = 0.04f;
+
+    /// <summary>
+    /// Percentile of a bone's heights over the measured frames taken as its floor: low enough to be
+    /// a planted frame, high enough to ignore a stray dip.
+    /// </summary>
+    private const float FloorPercentile = 0.05f;
+
     /// <summary>
     /// Whether each foot is planted on each of <paramref name="frameCount"/> frames from
     /// <paramref name="firstFrame"/>, smoothed. Index <c>i * 2</c> is left, <c>+ 1</c> right.
     /// </summary>
     public static bool[] Contacts(SkeletonAnimation clip, Skeleton skeleton, int leftBone, int rightBone,
-        int firstFrame, int frameCount, float velocityThreshold, int smoothingRadius)
+        int firstFrame, int frameCount, float velocityThreshold, float heightTolerance, int smoothingRadius)
     {
         var contacts = new bool[math.max(0, frameCount) * 2];
-        var left = Contacts(clip, skeleton, leftBone, firstFrame, frameCount, velocityThreshold, smoothingRadius);
-        var right = Contacts(clip, skeleton, rightBone, firstFrame, frameCount, velocityThreshold, smoothingRadius);
+        var left = Contacts(clip, skeleton, leftBone, firstFrame, frameCount, velocityThreshold,
+            heightTolerance, smoothingRadius);
+        var right = Contacts(clip, skeleton, rightBone, firstFrame, frameCount, velocityThreshold,
+            heightTolerance, smoothingRadius);
         for (var i = 0; i < left.Length; i++)
         {
             contacts[i * 2] = left[i];
@@ -45,9 +56,14 @@ public static class GaitMeasure
     /// <summary>
     /// Whether <paramref name="bone"/> is planted on each of <paramref name="frameCount"/> frames
     /// from <paramref name="firstFrame"/>, smoothed. Index <c>i</c> is frame <c>firstFrame + i</c>.
+    /// A frame is planted when the bone is slower than <paramref name="velocityThreshold"/> and
+    /// within <paramref name="heightTolerance"/> of its floor, a low percentile of its own heights.
     /// </summary>
+    /// <remarks>
+    /// Speed alone flags a toe slowing in mid-air once a fast clip needs a high threshold.
+    /// </remarks>
     public static bool[] Contacts(SkeletonAnimation clip, Skeleton skeleton, int bone,
-        int firstFrame, int frameCount, float velocityThreshold, int smoothingRadius)
+        int firstFrame, int frameCount, float velocityThreshold, float heightTolerance, int smoothingRadius)
     {
         var contacts = new bool[math.max(0, frameCount)];
         if (frameCount < 2 || clip.FrameTime <= 0f) return contacts;
@@ -59,11 +75,13 @@ public static class GaitMeasure
             positions[i] = skeletonData.CharacterSpacePosition(clip.GetFrame(firstFrame + i), bone);
         }
 
+        var maxHeight = Floor(positions) + heightTolerance;
         for (var i = 0; i < frameCount; i++)
         {
             // The last frame has no successor to difference against, so it inherits the one before
             // it rather than being reported as a sudden plant.
-            contacts[i] = Speed(positions, math.min(i, frameCount - 2), clip.FrameTime) < velocityThreshold;
+            var slow = Speed(positions, math.min(i, frameCount - 2), clip.FrameTime) < velocityThreshold;
+            contacts[i] = slow && positions[i].y <= maxHeight;
         }
 
         GaitPhase.SmoothContactTrack(contacts, frameCount, smoothingRadius);
@@ -94,6 +112,14 @@ public static class GaitMeasure
         }
 
         return speed;
+    }
+
+    private static float Floor(float3[] positions)
+    {
+        var heights = new float[positions.Length];
+        for (var i = 0; i < positions.Length; i++) heights[i] = positions[i].y;
+        System.Array.Sort(heights);
+        return heights[(int)(FloorPercentile * (heights.Length - 1))];
     }
 
     private static float Speed(float3[] positions, int from, float frameTime) =>

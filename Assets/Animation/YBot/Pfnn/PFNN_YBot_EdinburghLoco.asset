@@ -1823,4 +1823,4 @@ MonoBehaviour:
   seed: 42
   device: 0
   hasPoseDatabase: 1
-  hasTrained: 1
+  hasTrained: 0

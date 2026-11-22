@@ -34,11 +34,16 @@ MonoBehaviour:
   locomotionFactor: 1
   locomotionSpeedThreshold: 0.5
   travelFactor: 0.5
+  speedFactor: 1
   boneWeights: []
   thetaCount: 17
+  speedCount: 5
+  minTargetSpeed: 0
+  maxTargetSpeed: 2
   epochs: 300
   gamma: 0.99
   device: 0
+  seed: 42
   knnChunk: 64
   stateChunk: 512
   umapFeatures: 0
@@ -47,4 +52,4 @@ MonoBehaviour:
   umapComponents: 3
   umapSeed: 42
   hasPoseDatabase: 1
-  hasTrained: 1
+  hasTrained: 0

@@ -498,6 +498,10 @@ namespace AnimationTools.Editor
             EditorGUILayout.Slider(thresholdProperty,
                 0f, 1f, new GUIContent("Contact Velocity", "Character-space speed below which a foot counts as planted, in m/s"));
 
+            var heightProperty = context.ComponentProperty.FindPropertyRelative("contactHeightTolerance");
+            EditorGUILayout.Slider(heightProperty, 0f, 0.2f, new GUIContent("Contact Height",
+                "Height above the bone's floor in this clip within which a foot can count as planted, in m"));
+
             var smoothingProperty = context.ComponentProperty.FindPropertyRelative("smoothingRadius");
             EditorGUILayout.IntSlider(smoothingProperty,
                 0, 20, new GUIContent("Smoothing Radius", "Median filter half-width, in frames"));
