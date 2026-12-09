@@ -743,12 +743,6 @@ namespace AnimationTools.Editor
 
         // ---- preview overlay ----
 
-        /// <summary>
-        /// A channel tagged <c>contact.&lt;Bone&gt;</c> marks that bone planted; the bone is found by
-        /// the tag's own (leaf) name.
-        /// </summary>
-        private const string ContactTagRoot = "contact";
-
         private const float PlantedRadius = 0.045f;
         private const float LiftedRadius = 0.02f;
         private const float GroundRingRadius = 0.06f;
@@ -768,9 +762,9 @@ namespace AnimationTools.Editor
 
             foreach (var channel in channels)
             {
-                if (channel?.tag == null || !IsContactTag(channel.tag)) continue;
+                if (channel?.tag == null || !AnimationTagging.IsContactTag(channel.tag)) continue;
 
-                var boneIndex = skeleton.IndexOfName(channel.tag.TagName);
+                var boneIndex = AnimationTagging.ResolveContactBone(skeleton, channel.tag.TagName);
                 if (boneIndex < 0 || boneIndex >= context.BonePositions.Length) continue;
 
                 var position = context.BonePositions[boneIndex];
@@ -791,13 +785,8 @@ namespace AnimationTools.Editor
             }
         }
 
-        private static bool IsContactTag(GameplayTagSO tag)
-        {
-            var root = tag;
-            while (root.ParentTag != null) root = root.ParentTag;
-
-            return root != tag && root.TagName == ContactTagRoot;
-        }
+        public static int ResolveContactBone(Skeleton skeleton, string tagName) =>
+            AnimationTagging.ResolveContactBone(skeleton, tagName);
 
         private void DrawGroundRing(ISkeletonPreviewDrawer draw, float3 centre, Color colour)
         {

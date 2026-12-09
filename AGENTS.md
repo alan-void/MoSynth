@@ -667,8 +667,9 @@ When adding a new `MoSynthStage`:
   not types — `[MovedFrom]` is the tool, and is not yet used anywhere here
 - `GaitPhaseComponent` is the first one: a clip's footfall anchors plus the per-clip settings they
   were detected with. Its contacts are measured from bone speed, or, with `contactSource` set to
-  `Tags`, read from a tag query per foot over `contact.<Bone>` channels. The `.posedb` bake still
-  measures contacts either way. `AnimationTagTrack` draws every `contact.<Bone>` channel on its bone
+  `Tags`, read from a tag query per foot over `contact.<Bone>` channels. The `.posedb` bake always
+  copies each contact slot's flags directly from its `contact.<Bone>` tag channel (never speed
+  detection). `AnimationTagTrack` draws every `contact.<Bone>` channel on its bone
   in the clip editor's preview. `GaitPhase` turns anchors into phase, and **is the only implementation of that
   rule** — `PoseExtractor` evaluates it at bake time and writes phase and its rate into the
   `.posedb`, so Python reads it instead of reconstructing it from contacts. A stretch with no anchors

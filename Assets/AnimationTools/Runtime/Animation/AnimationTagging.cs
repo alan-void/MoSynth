@@ -182,6 +182,98 @@ public static class AnimationTagging
         }
     }
 
+    private const string ContactTagRoot = "contact";
+
+    /// <summary>Whether <paramref name="tag"/> sits under the <c>contact</c> root tag.</summary>
+    public static bool IsContactTag(GameplayTagSO tag)
+    {
+        if (tag == null) return false;
+
+        var root = tag;
+        while (root.ParentTag != null) root = root.ParentTag;
+
+        return root != tag && string.Equals(root.TagName, ContactTagRoot, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Finds the <c>contact.&lt;Bone&gt;</c> channel for <paramref name="boneName"/>, stripping
+    /// namespace prefixes (<c>mixamorig:</c>) and accepting <c>Toe</c>/<c>ToeBase</c> synonyms.
+    /// </summary>
+    public static TagChannel FindContactChannel(IReadOnlyList<TagChannel> channels, string boneName)
+    {
+        if (channels == null || string.IsNullOrEmpty(boneName)) return null;
+
+        var leaf = StripBonePrefix(boneName);
+        foreach (var channel in channels)
+        {
+            if (channel?.tag == null || !IsContactTag(channel.tag)) continue;
+            if (string.Equals(channel.tag.TagName, leaf, StringComparison.OrdinalIgnoreCase)) return channel;
+        }
+
+        var synonym = ToeBoneSynonym(leaf);
+        if (synonym != null)
+        {
+            foreach (var channel in channels)
+            {
+                if (channel?.tag == null || !IsContactTag(channel.tag)) continue;
+                if (string.Equals(channel.tag.TagName, synonym, StringComparison.OrdinalIgnoreCase)) return channel;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Finds the skeleton bone for a <c>contact.&lt;Bone&gt;</c> tag name, falling back to
+    /// rig-prefixed names (<c>mixamorig:LeftFoot</c>) and <c>Toe</c>/<c>ToeBase</c> synonyms.
+    /// </summary>
+    public static int ResolveContactBone(Skeleton skeleton, string tagName)
+    {
+        if (skeleton == null || string.IsNullOrEmpty(tagName)) return -1;
+
+        var exact = skeleton.IndexOfName(tagName);
+        if (exact >= 0) return exact;
+
+        var synonym = ToeBoneSynonym(tagName);
+        if (synonym != null)
+        {
+            var synonymExact = skeleton.IndexOfName(synonym);
+            if (synonymExact >= 0) return synonymExact;
+        }
+
+        for (var i = 0; i < skeleton.BoneCount; i++)
+        {
+            var leaf = StripBonePrefix(skeleton.GetBone(i).Name);
+            if (string.Equals(leaf, tagName, StringComparison.OrdinalIgnoreCase)) return i;
+        }
+
+        if (synonym != null)
+        {
+            for (var i = 0; i < skeleton.BoneCount; i++)
+            {
+                var leaf = StripBonePrefix(skeleton.GetBone(i).Name);
+                if (string.Equals(leaf, synonym, StringComparison.OrdinalIgnoreCase)) return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static string StripBonePrefix(string boneName)
+    {
+        var colon = boneName.LastIndexOf(':');
+        return colon >= 0 ? boneName.Substring(colon + 1) : boneName;
+    }
+
+    private static string ToeBoneSynonym(string name)
+    {
+        if (name.EndsWith("ToeBase", StringComparison.OrdinalIgnoreCase))
+            return name.Substring(0, name.Length - "Base".Length);
+        if (name.EndsWith("Toe", StringComparison.OrdinalIgnoreCase))
+            return name + "Base";
+        return null;
+    }
+
     /// <summary>Every frame the active tag set can change at, plus both ends, sorted and distinct.</summary>
     private static List<int> Boundaries(IReadOnlyList<TagChannel> channels, int firstFrame,
         int endFrame)

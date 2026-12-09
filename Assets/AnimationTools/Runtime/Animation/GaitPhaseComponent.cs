@@ -133,8 +133,8 @@ public sealed class GaitPhaseComponent : AnimationClipComponent
     /// by this component's settings. Index <c>frame * 2</c> is left, <c>+ 1</c> right, slice-local.
     /// </summary>
     /// <remarks>
-    /// The pose-database bake does not call this: PoseExtractor measures every contact bone itself
-    /// with the measured-mode thresholds, so a clip in Tags mode still bakes measured contact flags.
+    /// The pose-database bake reads each contact slot's <c>contact.&lt;Bone&gt;</c> tag channel
+    /// directly via <see cref="PoseExtractor.ReadTaggedContacts"/>.
     /// </remarks>
     public bool TryDetectSliceContacts(AnnotatedAnimationClip clip, out bool[] contacts, out string error)
     {

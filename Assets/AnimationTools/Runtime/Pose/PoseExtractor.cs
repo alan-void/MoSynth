@@ -69,31 +69,21 @@ public static class PoseExtractor
 
     /// <summary>
     /// Writes one contact flag per slot of the pose set's contact list into the database frames the
-    /// clip just filled, each measured on its own bone by <see cref="GaitMeasure"/>.
+    /// clip just filled, read from the clip's <see cref="AnimationTagComponent"/> <c>contact.&lt;Bone&gt;</c>
+    /// channels rather than re-detected from bone speed.
     /// </summary>
-    /// <remarks>
-    /// The threshold and smoothing come from the clip's <see cref="GaitPhaseComponent"/> when it has
-    /// one, so a clip's database contacts follow the settings its footfalls were corrected under;
-    /// otherwise from the config and the default radius.
-    /// </remarks>
     private static void WriteContacts(AnnotatedAnimationClip animationClip, PoseSet poseSet,
         PoseSet.PoseFrameRange frames, IPoseSetSource source, PoseMirror mirror)
     {
         var contacts = poseSet.ContactHandles;
         if (contacts.Count == 0) return;
 
-        var gait = animationClip.GetComponent<GaitPhaseComponent>();
-        var threshold = gait != null ? gait.contactVelocityThreshold : source.ContactVelocityThreshold;
-        var heightTolerance = gait != null ? gait.contactHeightTolerance : GaitMeasure.DefaultContactHeightTolerance;
-        var smoothingRadius = gait != null ? gait.smoothingRadius : GaitMeasure.DefaultSmoothingRadius;
-
-        var skeleton = animationClip.Skeleton;
-        var measured = new bool[contacts.Count][];
-        for (var slot = 0; slot < contacts.Count; slot++)
+        var tagged = ReadTaggedContacts(animationClip, poseSet.ContactBoneNames,
+            animationClip.startFrame, frames.Count, out var missingBones);
+        if (missingBones != null && missingBones.Count > 0)
         {
-            measured[slot] = GaitMeasure.Contacts(animationClip, skeleton, contacts.GetBoneIndex(slot),
-                animationClip.startFrame, animationClip.FrameCount, threshold,
-                heightTolerance, smoothingRadius);
+            Debug.LogWarning($"Clip \"{animationClip.name}\": missing contact tag channel(s) for " +
+                             $"{string.Join(", ", missingBones)}; those contact slots are left unset.");
         }
 
         var sourceSlots = MirrorSourceSlots(contacts, mirror);
@@ -106,12 +96,55 @@ public static class PoseExtractor
                 continue;
             }
 
-            var flags = measured[sourceSlots[slot]];
+            var flags = tagged[sourceSlots[slot]];
             for (var i = 0; i < frames.Count && i < flags.Length; i++)
             {
                 frames[i].SetBool(contacts[slot], flags[i]);
             }
         }
+    }
+
+    /// <summary>
+    /// Evaluates one <c>contact.&lt;Bone&gt;</c> tag channel per requested bone name across
+    /// <c>[startFrame, startFrame + frameCount)</c>. Missing channels produce all-false arrays and
+    /// are reported in <paramref name="missingBones"/>.
+    /// </summary>
+    public static bool[][] ReadTaggedContacts(AnnotatedAnimationClip clip,
+        System.Collections.Generic.IReadOnlyList<string> contactBoneNames,
+        int startFrame, int frameCount, out System.Collections.Generic.List<string> missingBones)
+    {
+        var result = new bool[contactBoneNames.Count][];
+        missingBones = null;
+
+        System.Collections.Generic.IReadOnlyList<AnimationTagging.TagChannel> channels = null;
+        if (clip != null && clip.TryGetComponent<AnimationTagComponent>(out var tagComponent)
+            && tagComponent.isEnabled)
+        {
+            channels = tagComponent.channels;
+        }
+
+        for (var slot = 0; slot < contactBoneNames.Count; slot++)
+        {
+            var flags = new bool[frameCount];
+            var boneName = contactBoneNames[slot];
+            var channel = AnimationTagging.FindContactChannel(channels, boneName);
+            if (channel == null)
+            {
+                missingBones ??= new System.Collections.Generic.List<string>();
+                missingBones.Add(boneName);
+            }
+            else
+            {
+                for (var i = 0; i < frameCount; i++)
+                {
+                    flags[i] = AnimationTagging.IsOn(channel.toggles, startFrame + i);
+                }
+            }
+
+            result[slot] = flags;
+        }
+
+        return result;
     }
 
     /// <summary>
