@@ -28,6 +28,9 @@ namespace AnimationTools.Editor
         public virtual string Title =>
             Component == null ? "(missing)" : ObjectNames.NicifyVariableName(Component.GetType().Name);
 
+        /// <summary>One-line summary drawn under the title in the gutter when the row is tall enough.</summary>
+        public virtual string Summary => Component?.Describe() ?? string.Empty;
+
         /// <summary>The lane's height in pixels before the user resizes it.</summary>
         public virtual float DefaultLaneHeight => 44f;
 

@@ -69,7 +69,8 @@ namespace AnimationTools.Editor
                 }
             }
 
-            var titleRect = new Rect(line.x + 40f, line.y, line.width - 40f, line.height);
+            var titleOffset = component != null ? 40f : 22f;
+            var titleRect = new Rect(line.x + titleOffset, line.y, line.width - titleOffset, line.height);
             var title = row.Track?.Title ?? "(missing)";
             var titleStyle = new GUIStyle(EditorStyles.label)
             {
@@ -78,12 +79,13 @@ namespace AnimationTools.Editor
             };
             GUI.Label(titleRect, new GUIContent(title, title), titleStyle);
 
-            // Second line: the component's own one-line summary, when the row is tall enough.
-            if (rect.height > EditorGUIUtility.singleLineHeight * 2f && component != null)
+            // Second line: the track's own one-line summary, when the row is tall enough.
+            var summary = row.Track?.Summary;
+            if (rect.height > EditorGUIUtility.singleLineHeight * 2f && !string.IsNullOrEmpty(summary))
             {
                 var describeRect = new Rect(line.x + 4f, line.yMax, rect.width - 12f,
                     EditorGUIUtility.singleLineHeight);
-                GUI.Label(describeRect, component.Describe(), EditorStyles.miniLabel);
+                GUI.Label(describeRect, summary, EditorStyles.miniLabel);
             }
 
             changed |= HandleResize(rect, row);

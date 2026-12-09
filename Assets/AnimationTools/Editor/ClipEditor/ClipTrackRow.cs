@@ -10,8 +10,13 @@ namespace AnimationTools.Editor
     {
         public AnimationClipComponentTrack Track;
 
-        /// <summary>Index into the clip's <c>components</c> list.</summary>
+        /// <summary>Index into the clip's <c>components</c> list, or -1 for a view-only plot lane.</summary>
         public int ComponentIndex;
+
+        /// <summary>Index into the window's view-only plot list, or -1 for a clip component lane.</summary>
+        public int PlotIndex = -1;
+
+        public bool IsPlot => PlotIndex >= 0;
 
         public float LaneHeight;
 
@@ -63,6 +68,8 @@ namespace AnimationTools.Editor
 
         public void Apply(ClipTrackRow row)
         {
+            if (row == null || row.IsPlot) return;
+
             var entry = Find(row);
             if (entry == null) return;
 
@@ -76,6 +83,8 @@ namespace AnimationTools.Editor
 
         public void Record(ClipTrackRow row)
         {
+            if (row == null || row.IsPlot) return;
+
             var entry = Find(row);
             if (entry == null)
             {

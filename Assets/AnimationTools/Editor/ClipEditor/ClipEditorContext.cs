@@ -28,6 +28,10 @@ namespace AnimationTools.Editor
             SerializedClip = new SerializedObject(clip);
         }
 
+        /// <summary>
+        /// The clip being edited: the window's in-memory working copy, not the asset, which changes
+        /// only when the window saves.
+        /// </summary>
         public AnnotatedAnimationClip Clip { get; }
         public SerializedObject SerializedClip { get; }
 

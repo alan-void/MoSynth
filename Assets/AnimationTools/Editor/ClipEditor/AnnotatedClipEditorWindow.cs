@@ -23,16 +23,28 @@ namespace AnimationTools.Editor
     {
         private const float InspectorWidth = 320f;
         private const float MinPreviewHeight = 120f;
+        private const float MinPlaybackSpeed = 0.05f;
+        private const float MaxPlaybackSpeed = 4f;
+        private static readonly float[] SpeedPresets = { 0.1f, 0.25f, 0.5f, 0.75f, 1f, 1.5f, 2f, 4f };
 
         [SerializeField] private AnnotatedAnimationClip _clip;
         [SerializeField] private bool _locked;
         [SerializeField] private int _playheadClipFrame;
+        [SerializeField] private float _playbackSpeed = 1f;
         [SerializeField] private ClipTimeAxis _axis;
         [SerializeField] private Vector2 _timelineScroll;
         [SerializeField] private float _headerWidth = 168f;
         [SerializeField] private int _focusedRowIndex = -1;
         [SerializeField] private bool _labelsAsSeconds;
+        [SerializeField] private bool _autosave;
+        [SerializeField] private List<SignalPlotConfig> _plots = new();
 
+        // Unsaved edits parked across a domain reload, which destroys the working copy.
+        [SerializeField] private string _unsavedEditsJson;
+
+        [NonSerialized] private AnnotatedAnimationClip _workingCopy;
+        [NonSerialized] private string _savedJson;
+        [NonSerialized] private int _checkedDataVersion = -1;
         [NonSerialized] private ClipEditorContext _context;
         [NonSerialized] private SkeletonPreview _preview;
         [NonSerialized] private ClipTimelineView _timeline;
@@ -48,6 +60,8 @@ namespace AnimationTools.Editor
 
         private ObjectField _clipField;
         private ToolbarButton _playButton;
+        private FloatField _speedField;
+        private ToolbarButton _saveButton;
         private Label _frameLabel;
 
         [MenuItem("MoSynth/Animation/Clip Editor...", priority = 100)]
@@ -86,6 +100,7 @@ namespace AnimationTools.Editor
             EditorApplication.update += OnEditorUpdate;
             Selection.selectionChanged += OnSelectionChanged;
 
+            _playbackSpeed = _playbackSpeed <= 0f ? 1f : ClampPlaybackSpeed(_playbackSpeed);
             _lastUpdateTime = EditorApplication.timeSinceStartup;
             RebuildContext();
         }
@@ -107,6 +122,9 @@ namespace AnimationTools.Editor
 
             DisposeTracks();
             SaveViewState();
+
+            _unsavedEditsJson = hasUnsavedChanges ? EditorJsonUtility.ToJson(_workingCopy) : null;
+            DestroyWorkingCopy();
         }
 
         public void CreateGUI()
@@ -174,10 +192,44 @@ namespace AnimationTools.Editor
             toolbar.Add(new ToolbarButton(() => StepFrames(1))
                 { text = "▶|", tooltip = "Next frame" });
 
+            _speedField = new FloatField("Playback speed")
+            {
+                value = _playbackSpeed,
+                isDelayed = true,
+                tooltip = "Playback speed multiplier (drag label or type a value)",
+                style = { width = 136f, marginLeft = 6f, marginRight = 0f }
+            };
+            _speedField.labelElement.style.minWidth = 88f;
+            _speedField.labelElement.style.width = 90f;
+            _speedField.labelElement.style.paddingLeft = 0f;
+            _speedField.labelElement.style.paddingRight = 4f;
+            _speedField.RegisterValueChangedCallback(evt => SetPlaybackSpeed(evt.newValue));
+            toolbar.Add(_speedField);
+
+            toolbar.Add(new ToolbarMenu
+            {
+                text = string.Empty,
+                tooltip = "Playback speed presets",
+                style = { width = 18f, paddingLeft = 2f, paddingRight = 2f }
+            }.WithDeferredMenu(BuildSpeedMenu));
+
             _frameLabel = new Label { style = { unityTextAlign = TextAnchor.MiddleLeft, minWidth = 150f, marginLeft = 6f } };
             toolbar.Add(_frameLabel);
 
             toolbar.Add(new ToolbarSpacer { flex = true });
+
+            _saveButton = new ToolbarButton(SaveClip)
+                { text = "Save", tooltip = "Write this clip's edits to its asset file" };
+            _saveButton.SetEnabled(hasUnsavedChanges);
+            toolbar.Add(_saveButton);
+
+            var autosaveToggle = new ToolbarToggle
+            {
+                text = "Autosave", value = _autosave,
+                tooltip = "Write the clip to its asset file after every edit"
+            };
+            autosaveToggle.RegisterValueChangedCallback(evt => _autosave = evt.newValue);
+            toolbar.Add(autosaveToggle);
 
             var secondsToggle = new ToolbarToggle { text = "Seconds", value = _labelsAsSeconds };
             secondsToggle.RegisterValueChangedCallback(evt =>
@@ -190,6 +242,31 @@ namespace AnimationTools.Editor
             toolbar.Add(new ToolbarMenu { text = "Lanes" }.WithDeferredMenu(BuildLanesMenu));
 
             return toolbar;
+        }
+
+        private void BuildSpeedMenu(DropdownMenu menu)
+        {
+            foreach (var preset in SpeedPresets)
+            {
+                var captured = preset;
+                menu.AppendAction($"{captured:0.##}×",
+                    _ => SetPlaybackSpeed(captured),
+                    _ => Mathf.Approximately(_playbackSpeed, captured)
+                        ? DropdownMenuAction.Status.Checked
+                        : DropdownMenuAction.Status.Normal);
+            }
+        }
+
+        private static float ClampPlaybackSpeed(float speed)
+        {
+            if (float.IsNaN(speed) || float.IsInfinity(speed)) return 1f;
+            return Mathf.Clamp(speed, MinPlaybackSpeed, MaxPlaybackSpeed);
+        }
+
+        private void SetPlaybackSpeed(float speed)
+        {
+            _playbackSpeed = ClampPlaybackSpeed(speed);
+            _speedField?.SetValueWithoutNotify(_playbackSpeed);
         }
 
         private void BuildLanesMenu(DropdownMenu menu)
@@ -232,6 +309,9 @@ namespace AnimationTools.Editor
                 menu.AddItem(new GUIContent(ObjectNames.NicifyVariableName(type.Name)), false,
                     () => AddComponent(captured));
             }
+
+            menu.AddSeparator(string.Empty);
+            menu.AddItem(new GUIContent("Signal Plot (View Only)"), false, AddSignalPlot);
 
             menu.ShowAsContext();
         }
@@ -279,7 +359,14 @@ namespace AnimationTools.Editor
         {
             if (_context == null || _focusedRowIndex < 0 || _focusedRowIndex >= _rows.Count) return;
 
-            var componentIndex = _rows[_focusedRowIndex].ComponentIndex;
+            var row = _rows[_focusedRowIndex];
+            if (row.IsPlot)
+            {
+                RemoveSignalPlot(row.PlotIndex);
+                return;
+            }
+
+            var componentIndex = row.ComponentIndex;
             _context.ComponentsProperty.DeleteArrayElementAtIndex(componentIndex);
 
             Undo.SetCurrentGroupName("Remove clip component");
@@ -290,13 +377,40 @@ namespace AnimationTools.Editor
             Repaint();
         }
 
+        private void AddSignalPlot()
+        {
+            _plots ??= new List<SignalPlotConfig>();
+            _plots.Add(new SignalPlotConfig());
+
+            RebuildTracks();
+            _focusedRowIndex = _rows.Count - 1;
+            Repaint();
+        }
+
+        private void RemoveSignalPlot(int plotIndex)
+        {
+            if (_plots == null || plotIndex < 0 || plotIndex >= _plots.Count) return;
+
+            _plots.RemoveAt(plotIndex);
+            RebuildTracks();
+            _focusedRowIndex = Mathf.Min(_focusedRowIndex, _rows.Count - 1);
+            Repaint();
+        }
+
         private void SetClip(AnnotatedAnimationClip clip)
         {
             if (_clip == clip) return;
 
+            if (!ConfirmLeavingClip())
+            {
+                _clipField?.SetValueWithoutNotify(_clip);
+                return;
+            }
+
             SaveViewState();
 
             _clip = clip;
+            _unsavedEditsJson = null;
             if (_clipField != null && _clipField.value != clip) _clipField.value = clip;
 
             _focusedRowIndex = -1;
@@ -310,7 +424,8 @@ namespace AnimationTools.Editor
 
         private void OnSelectionChanged()
         {
-            if (_locked) return;
+            // With edits pending, following the selection would prompt on every Project click.
+            if (_locked || hasUnsavedChanges) return;
             if (Selection.activeObject is not AnnotatedAnimationClip clip) return;
 
             SetClip(clip);
@@ -319,20 +434,151 @@ namespace AnimationTools.Editor
         private void RebuildContext()
         {
             DisposeTracks();
+            DestroyWorkingCopy();
 
             _context = null;
             _trackSignature = null;
             _assetGuid = string.Empty;
 
-            if (_clip == null) return;
+            if (_clip == null)
+            {
+                RefreshUnsavedState();
+                return;
+            }
 
             _assetGuid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(_clip));
             _viewState = ClipTrackViewState.Load(_assetGuid);
 
-            _context = new ClipEditorContext(_clip, Repaint);
+            _workingCopy = CreateWorkingCopy(_clip);
+            _savedJson = EditorJsonUtility.ToJson(_workingCopy);
+
+            if (!string.IsNullOrEmpty(_unsavedEditsJson))
+            {
+                EditorJsonUtility.FromJsonOverwrite(_unsavedEditsJson, _workingCopy);
+                _unsavedEditsJson = null;
+            }
+
+            _context = new ClipEditorContext(_workingCopy, Repaint);
             _context.SeekToClipFrame(_playheadClipFrame);
+            _checkedDataVersion = _context.DataVersion;
 
             RebuildTracks();
+            RefreshUnsavedState();
+        }
+
+        /// <summary>
+        /// The in-memory copy the window edits, so the asset file changes only on save.
+        /// </summary>
+        private static AnnotatedAnimationClip CreateWorkingCopy(AnnotatedAnimationClip asset)
+        {
+            var copy = Instantiate(asset);
+            copy.name = asset.name;
+            copy.hideFlags = HideFlags.DontSave;
+            return copy;
+        }
+
+        private void DestroyWorkingCopy()
+        {
+            if (_workingCopy == null) return;
+
+            Undo.ClearUndo(_workingCopy);
+            DestroyImmediate(_workingCopy);
+            _workingCopy = null;
+        }
+
+        private void SaveClip()
+        {
+            if (_workingCopy == null) return;
+
+            if (_clip == null)
+            {
+                Debug.LogError($"[Clip Editor] {_workingCopy.name}: the asset no longer exists, so there is nothing to save to.");
+                return;
+            }
+
+            _context.Commit();
+
+            // CopySerialized carries hide flags over too, and the copy's DontSave must not reach the asset.
+            var assetHideFlags = _clip.hideFlags;
+            EditorUtility.CopySerialized(_workingCopy, _clip);
+            _clip.hideFlags = assetHideFlags;
+
+            EditorUtility.SetDirty(_clip);
+            AssetDatabase.SaveAssetIfDirty(_clip);
+
+            _savedJson = EditorJsonUtility.ToJson(_workingCopy);
+            RefreshUnsavedState();
+        }
+
+        /// <summary>Called by Unity when the window closes with unsaved changes and the user picks Save.</summary>
+        public override void SaveChanges()
+        {
+            SaveClip();
+            base.SaveChanges();
+        }
+
+        /// <summary>
+        /// Asks what to do with unsaved edits before the window drops them. Returns false to stay on
+        /// the current clip.
+        /// </summary>
+        private bool ConfirmLeavingClip()
+        {
+            if (!hasUnsavedChanges) return true;
+
+            var choice = EditorUtility.DisplayDialogComplex("Unsaved clip changes",
+                $"Save the changes to {_workingCopy.name}?", "Save", "Cancel", "Discard");
+
+            switch (choice)
+            {
+                case 0:
+                    SaveClip();
+                    return true;
+                case 2:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// Compares the working copy with what was last loaded or saved, so undoing back to the
+        /// saved state clears the flag again.
+        /// </summary>
+        private void RefreshUnsavedState()
+        {
+            var unsaved = _workingCopy != null && EditorJsonUtility.ToJson(_workingCopy) != _savedJson;
+
+            // Read by Unity's close prompt; setting hasUnsavedChanges also puts the asterisk on the tab.
+            saveChangesMessage = unsaved ? $"Save the changes to {_workingCopy.name}?" : string.Empty;
+            hasUnsavedChanges = unsaved;
+
+            _saveButton?.SetEnabled(unsaved);
+        }
+
+        /// <summary>
+        /// Re-checks for unsaved edits after the clip's data moved, and autosaves. Polled rather than
+        /// hooked into each commit, because undo and some track edits bypass
+        /// <see cref="ClipEditorContext.Commit"/>; all of them bump the data version.
+        /// </summary>
+        private void PollUnsavedState()
+        {
+            // The asset was deleted under the window: there is nothing left to save the edits to.
+            if (_clip == null && _workingCopy != null)
+            {
+                RebuildContext();
+                Repaint();
+                return;
+            }
+
+            if (_context == null || _context.DataVersion == _checkedDataVersion) return;
+
+            // A drag or grab applies its edit as it goes; wait until the interaction ends.
+            if (GUIUtility.hotControl != 0 || _context.Modal.IsActive) return;
+
+            _checkedDataVersion = _context.DataVersion;
+            RefreshUnsavedState();
+
+            if (_autosave && hasUnsavedChanges) SaveClip();
         }
 
         /// <summary>
@@ -352,7 +598,7 @@ namespace AnimationTools.Editor
         private string BuildTrackSignature()
         {
             var builder = new StringBuilder();
-            foreach (var component in _clip.components)
+            foreach (var component in _context.Clip.components)
             {
                 builder.Append(component?.GetType().FullName ?? "null").Append('|');
             }
@@ -365,13 +611,14 @@ namespace AnimationTools.Editor
             DisposeTracks();
 
             _rows = new List<ClipTrackRow>();
-            if (_context == null || _clip == null) return;
+            if (_context == null) return;
 
             _trackSignature = BuildTrackSignature();
 
-            for (var i = 0; i < _clip.components.Count; i++)
+            var components = _context.Clip.components;
+            for (var i = 0; i < components.Count; i++)
             {
-                var component = _clip.components[i];
+                var component = components[i];
                 if (component == null) continue;
 
                 var track = ClipComponentTrackRegistry.Create(component);
@@ -386,6 +633,27 @@ namespace AnimationTools.Editor
                 };
 
                 _viewState?.Apply(row);
+                _rows.Add(row);
+
+                track.OnEnable();
+            }
+
+            _plots ??= new List<SignalPlotConfig>();
+            for (var p = 0; p < _plots.Count; p++)
+            {
+                var plot = _plots[p];
+                if (plot == null) continue;
+
+                var track = new SignalPlotTrack(plot) { Editor = _context };
+                var row = new ClipTrackRow
+                {
+                    Track = track,
+                    ComponentIndex = -1,
+                    PlotIndex = p,
+                    LaneHeight = plot.laneHeight > 0f ? plot.laneHeight : track.DefaultLaneHeight,
+                    HeightIsUserSet = plot.heightIsUserSet,
+                    Visible = plot.visible
+                };
                 _rows.Add(row);
 
                 track.OnEnable();
@@ -407,6 +675,8 @@ namespace AnimationTools.Editor
 
             foreach (var row in _rows)
             {
+                if (row.IsPlot) continue;
+
                 row.Track.ComponentProperty = row.ComponentIndex < components.arraySize
                     ? components.GetArrayElementAtIndex(row.ComponentIndex)
                     : null;
@@ -427,28 +697,68 @@ namespace AnimationTools.Editor
 
         private void SaveViewState()
         {
-            if (_viewState == null || string.IsNullOrEmpty(_assetGuid) || _rows == null) return;
+            if (_rows == null) return;
 
-            foreach (var row in _rows) _viewState.Record(row);
-            _viewState.Save(_assetGuid);
+            foreach (var row in _rows)
+            {
+                if (row.IsPlot && _plots != null && row.PlotIndex < _plots.Count && _plots[row.PlotIndex] != null)
+                {
+                    var plot = _plots[row.PlotIndex];
+                    plot.laneHeight = row.LaneHeight;
+                    plot.heightIsUserSet = row.HeightIsUserSet;
+                    plot.visible = row.Visible;
+                }
+                else
+                {
+                    _viewState?.Record(row);
+                }
+            }
+
+            if (_viewState != null && !string.IsNullOrEmpty(_assetGuid))
+            {
+                _viewState.Save(_assetGuid);
+            }
         }
 
         /// <summary>
-        /// Re-reads every open editor from its asset.
+        /// Reloads every open editor whose clip asset changed, asking first where that would drop
+        /// unsaved edits.
         /// </summary>
         /// <remarks>
-        /// Call after writing to a clip other than through a <c>SerializedObject</c>; nothing else
-        /// tells an open window its copy is stale.
+        /// Call after writing to a clip asset from outside the editor; the windows edit working
+        /// copies, so nothing else tells them the asset moved.
         /// </remarks>
         public static void RefreshOpenWindows()
         {
             foreach (var window in Resources.FindObjectsOfTypeAll<AnnotatedClipEditorWindow>())
             {
-                window.RefreshFromAsset();
+                window.ReloadIfAssetChanged();
             }
         }
 
-        private void RefreshFromAsset()
+        private void ReloadIfAssetChanged()
+        {
+            if (_clip == null || _workingCopy == null) return;
+
+            // Snapshotted through a fresh copy so name and hide flags match what _savedJson was taken from.
+            var assetCopy = CreateWorkingCopy(_clip);
+            var assetJson = EditorJsonUtility.ToJson(assetCopy);
+            DestroyImmediate(assetCopy);
+
+            if (assetJson == _savedJson) return;
+
+            if (hasUnsavedChanges && !EditorUtility.DisplayDialog("Clip changed outside the editor",
+                    $"{_clip.name} was modified outside the Clip Editor. Reload it and discard your unsaved changes?",
+                    "Reload", "Keep My Changes"))
+            {
+                return;
+            }
+
+            RebuildContext();
+            Repaint();
+        }
+
+        private void OnUndoRedo()
         {
             if (_context == null) return;
 
@@ -457,13 +767,13 @@ namespace AnimationTools.Editor
             Repaint();
         }
 
-        private void OnUndoRedo() => RefreshFromAsset();
-
         private void OnEditorUpdate()
         {
             var now = EditorApplication.timeSinceStartup;
             var deltaTime = (float)(now - _lastUpdateTime);
             _lastUpdateTime = now;
+
+            PollUnsavedState();
 
             if (!_isPlaying || _context == null || !_context.IsValid) return;
 
@@ -471,7 +781,7 @@ namespace AnimationTools.Editor
             var sliceFrames = _context.SliceFrameCount;
             if (sliceFrames <= 1 || _context.FrameTime <= 0f) return;
 
-            _playbackFrames += deltaTime / _context.FrameTime;
+            _playbackFrames += deltaTime * _playbackSpeed / _context.FrameTime;
             var steps = Mathf.FloorToInt(_playbackFrames);
             if (steps <= 0) return;
 
@@ -535,7 +845,7 @@ namespace AnimationTools.Editor
                 return;
             }
 
-            _preview.Source = _clip;
+            _preview.Source = _context.Clip;
             _preview.Frame = _context.PlayheadClipFrame;
             _preview.Draw(rect, GUIStyle.none);
         }
@@ -615,10 +925,10 @@ namespace AnimationTools.Editor
             EditorGUILayout.PropertyField(_context.SerializedClip.FindProperty("skeleton"));
             EditorGUILayout.PropertyField(_context.SerializedClip.FindProperty("rootMotionBone"));
             AnnotatedAnimationClipEditor.DrawFrameRange(_context.StartFrameProperty,
-                _context.EndFrameProperty, _clip);
+                _context.EndFrameProperty, _context.Clip);
 
             // Error, not Warning: a TryValidate failure means the asset cannot be baked at all.
-            if (!((SkeletonAnimation)_clip).TryValidate(out var error))
+            if (!((SkeletonAnimation)_context.Clip).TryValidate(out var error))
             {
                 EditorGUILayout.HelpBox(error, MessageType.Error);
             }
@@ -656,7 +966,8 @@ namespace AnimationTools.Editor
             }
 
             var row = _rows[_focusedRowIndex];
-            if (row.Track?.ComponentProperty == null) return;
+            if (row.Track == null) return;
+            if (!row.IsPlot && row.Track.ComponentProperty == null) return;
 
             using (new EditorGUILayout.HorizontalScope())
             {

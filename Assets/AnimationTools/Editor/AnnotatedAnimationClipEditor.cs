@@ -80,24 +80,33 @@ namespace AnimationTools.Editor
         }
 
         /// <summary>
-        /// Draws a slice's start and end frame fields, clamping an edit to the clip's length.
+        /// Draws a slice's start and end frame fields. An edit is clamped between the other field and
+        /// the clip's bounds; the field not being edited never moves.
         /// </summary>
         /// <remarks>
-        /// The clamp lives here rather than in the clip's OnValidate, which runs on every load and
-        /// would load every clip's curves to read their length.
+        /// Delayed fields, so a value is judged only once typed in full, not at every keystroke on
+        /// the way. The clamp lives here rather than in the clip's OnValidate, which runs on every
+        /// load and would load every clip's curves to read their length.
         /// </remarks>
         public static void DrawFrameRange(SerializedProperty startFrame, SerializedProperty endFrame,
             SkeletonAnimation clip)
         {
-            EditorGUI.BeginChangeCheck();
-            EditorGUILayout.PropertyField(startFrame);
-            EditorGUILayout.PropertyField(endFrame);
-            if (!EditorGUI.EndChangeCheck() || !clip.HasClip) return;
-
             // SkeletonAnimation's FrameCount is the whole clip's; AnnotatedAnimationClip hides it with the slice's.
-            var clipFrameCount = clip.FrameCount;
-            endFrame.intValue = Mathf.Clamp(endFrame.intValue, 0, clipFrameCount);
-            startFrame.intValue = Mathf.Clamp(startFrame.intValue, 0, endFrame.intValue);
+            var clipFrameCount = clip.HasClip ? clip.FrameCount : int.MaxValue;
+
+            EditorGUI.BeginChangeCheck();
+            EditorGUILayout.DelayedIntField(startFrame, new GUIContent(startFrame.displayName, startFrame.tooltip));
+            if (EditorGUI.EndChangeCheck())
+            {
+                startFrame.intValue = Mathf.Clamp(startFrame.intValue, 0, endFrame.intValue);
+            }
+
+            EditorGUI.BeginChangeCheck();
+            EditorGUILayout.DelayedIntField(endFrame, new GUIContent(endFrame.displayName, endFrame.tooltip));
+            if (EditorGUI.EndChangeCheck())
+            {
+                endFrame.intValue = Mathf.Clamp(endFrame.intValue, startFrame.intValue, clipFrameCount);
+            }
         }
     }
 }
