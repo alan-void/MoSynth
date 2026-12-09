@@ -1,0 +1,8 @@
+External/LFS/HoldenEdinburgh/bvh_30fps/edin_locomotion_valid_001.bvh
+External/LFS/HoldenEdinburgh/bvh_30fps/edin_locomotion_valid_002.bvh
+External/LFS/HoldenEdinburgh/bvh_30fps/edin_locomotion_valid_003.bvh
+External/LFS/HoldenEdinburgh/bvh_30fps/edin_locomotion_valid_004.bvh
+External/LFS/HoldenEdinburgh/bvh_30fps/edin_locomotion_valid_005.bvh
+External/LFS/HoldenEdinburgh/bvh_30fps/edin_locomotion_valid_006.bvh
+External/LFS/HoldenEdinburgh/bvh_30fps/edin_locomotion_valid_007.bvh
+External/LFS/HoldenEdinburgh/bvh_30fps/edin_locomotion_valid_008.bvh

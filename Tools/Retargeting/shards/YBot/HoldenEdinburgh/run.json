@@ -1,0 +1,7 @@
+{
+    "out_dir":  "Assets/LFS/Animation/Retargeted/YBot/HoldenEdinburgh",
+    "script":  "direct",
+    "simplify":  1,
+    "setup":  "Assets/LFS/Retargeting/ybot/holden_edinburgh_to_ybot.blend",
+    "keep_capture_position":  false
+}

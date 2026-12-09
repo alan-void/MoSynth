@@ -144,10 +144,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", default=os.path.join(REPO_ROOT, "External", "LFS",
                                                       "HoldenEdinburgh", "bvh"))
+    parser.add_argument("--fps", type=int, default=OUTPUT_FPS,
+                        help="Output frame rate (must evenly divide 120; default 60).")
     args = parser.parse_args()
 
+    if args.fps <= 0 or SOURCE_FPS % args.fps != 0:
+        sys.exit("--fps must evenly divide {}, got {}".format(SOURCE_FPS, args.fps))
+
     takes = collect_sources()
-    step = SOURCE_FPS // OUTPUT_FPS
+    step = SOURCE_FPS // args.fps
     os.makedirs(args.out, exist_ok=True)
 
     reference = None
@@ -162,7 +167,7 @@ def main():
             sys.exit("{} does not share the first take's skeleton".format(path))
 
         rows = [bvh.scaled_row(row, SCALE_CM) for row in bvh.rows[::step]]
-        write_bvh(os.path.join(args.out, name + ".bvh"), bvh.scaled_hierarchy(SCALE_CM), rows, 1.0 / OUTPUT_FPS)
+        write_bvh(os.path.join(args.out, name + ".bvh"), bvh.scaled_hierarchy(SCALE_CM), rows, 1.0 / args.fps)
         total += len(rows)
         log("{:<40s} {:6d} frames".format(name, len(rows)))
 
@@ -171,10 +176,10 @@ def main():
     rest = ["0.000000"] * reference.channel_count
     rest[reference.position_columns[1]] = "{:.6f}".format(-reference.rest_lowest_point() * SCALE_CM)
     write_bvh(os.path.join(args.out, "rest.bvh"), reference.scaled_hierarchy(SCALE_CM), [" ".join(rest)],
-              1.0 / OUTPUT_FPS)
+              1.0 / args.fps)
 
     log("{} takes, {} frames = {:.1f} min at {} fps -> {}".format(
-        len(takes), total, total / OUTPUT_FPS / 60.0, OUTPUT_FPS, args.out))
+        len(takes), total, total / args.fps / 60.0, args.fps, args.out))
 
 
 if __name__ == "__main__":

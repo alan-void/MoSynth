@@ -1,0 +1,5 @@
+External/LFS/HoldenEdinburgh/bvh_30fps/pfnn_LocomotionFlat01_000.bvh
+External/LFS/HoldenEdinburgh/bvh_30fps/pfnn_LocomotionFlat02_000.bvh
+External/LFS/HoldenEdinburgh/bvh_30fps/pfnn_LocomotionFlat02_001.bvh
+External/LFS/HoldenEdinburgh/bvh_30fps/pfnn_LocomotionFlat03_000.bvh
+External/LFS/HoldenEdinburgh/bvh_30fps/pfnn_LocomotionFlat04_000.bvh
