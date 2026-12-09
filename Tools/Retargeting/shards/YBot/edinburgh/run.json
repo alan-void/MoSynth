@@ -3,5 +3,5 @@
   "script": "direct",
   "simplify": 1.0,
   "keep_capture_position": false,
-  "out_dir": "Assets/LFS/Animation/YBot/edinburgh"
+  "out_dir": "Assets/LFS/Animation/Retargeted/YBot/Edinburgh"
 }

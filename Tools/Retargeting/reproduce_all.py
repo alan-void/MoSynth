@@ -1,7 +1,7 @@
 """Rebuilds every retargeted FBX of one character from the raw BVH, by replaying the recorded runs.
 
     python Tools/Retargeting/reproduce_all.py --dry-run
-    python Tools/Retargeting/reproduce_all.py [--rig YBot] [--dataset Lafan1,edinburgh]
+    python Tools/Retargeting/reproduce_all.py [--rig YBot] [--dataset Lafan1,Edinburgh]
 
 Unity must be closed while this runs. Each run writes FBX files into Assets/LFS, and Unity would
 import every one of them under a fresh .meta -- a fresh GUID -- before the mirrored metas are put
@@ -34,10 +34,10 @@ SHARDS_ROOT = os.path.join(TOOLS_DIR, "shards")
 sys.path.insert(0, TOOLS_DIR)
 import run_batch_all  # noqa: E402
 
-LAFAN_BVH = "Assets/LFS/Animation/lafan1/bvh/"
+LAFAN_BVH = "Assets/LFS/Animation/Original/Lafan1/"
 BANDAI_BVH = ("External/LFS/Bandai-Namco-Research-Motiondataset/dataset/"
               "Bandai-Namco-Research-Motiondataset-2/data/")
-EDINBURGH_BVH = "Assets/LFS/Animation/Edinburgh/bvh"
+EDINBURGH_BVH = "External/LFS/Edinburgh/bvh"
 EDINBURGH_NPZ = "External/LFS/edinburgh_locomotion_mocap_dataset/data/"
 HUNDREDSTYLE_BVH = "External/LFS/100STYLE/bvh/"
 MIXAMO_CHARACTER = "Assets/LFS/Characters/Y Bot.fbx"

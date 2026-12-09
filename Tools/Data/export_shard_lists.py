@@ -14,14 +14,12 @@ import sys
 from pathlib import Path, PureWindowsPath
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ANIMATION_ROOT = REPO_ROOT / "Assets" / "LFS" / "Animation"
+ANIMATION_ROOT = REPO_ROOT / "Assets" / "LFS" / "Animation" / "Retargeted"
 SHARDS_ROOT = REPO_ROOT / "Tools" / "Retargeting" / "shards"
 CHARACTERS = ["YBot", "LafanCorrected"]
 RUN_SETTINGS = ["script", "simplify", "keep_capture_position"]
 # Manifests written before run_batch_all.py had --script ran its default engine.
 DEFAULT_SCRIPT = "batch"
-# Runs whose FBX were moved after the run: folder holding `.batch` -> folder now holding the FBX.
-RELOCATED_RUNS = {"LafanCorrected": "LafanCorrected/Lafan1"}
 
 
 def say(message=""):
@@ -44,10 +42,13 @@ def repo_relative(recorded, run_root):
 def run_root_of(manifest, batch):
     """The repository root of the machine that wrote the manifest.
 
-    Read from `out_dir`, the folder the run wrote to, which is the `.batch` folder's parent even
-    when that folder has been renamed since the run.
+    Read from `out_dir`, locating its leading `Assets` segment so reorganizing subfolders under
+    `Assets/LFS/Animation` does not shift the root calculation.
     """
     out_dir = PureWindowsPath(manifest["out_dir"])
+    for index, part in enumerate(out_dir.parts):
+        if part.lower() == "assets":
+            return str(PureWindowsPath(*out_dir.parts[:index]))
     tail = len(batch.parent.relative_to(REPO_ROOT).parts)
     return str(PureWindowsPath(*out_dir.parts[:len(out_dir.parts) - tail]))
 
@@ -102,8 +103,7 @@ def main():
         runs = {}
         for folder in [root, *root.iterdir()]:
             if (folder / ".batch" / "manifest.json").exists():
-                label = folder.relative_to(ANIMATION_ROOT).as_posix()
-                runs[folder] = ANIMATION_ROOT / RELOCATED_RUNS.get(label, label)
+                runs[folder] = folder
         for folder in sorted(root.iterdir()):
             if folder.is_dir() and not folder.name.startswith(".") \
                     and folder not in runs.values():

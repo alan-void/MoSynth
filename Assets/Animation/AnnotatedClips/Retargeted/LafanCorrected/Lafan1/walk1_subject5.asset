@@ -37,7 +37,7 @@ MonoBehaviour:
           foot: 0
         - frame: 132
           foot: 1
-        - frame: 151
+        - frame: 155
           foot: 0
         - frame: 175
           foot: 1
@@ -511,7 +511,7 @@ MonoBehaviour:
           foot: 0
         - frame: 5896
           foot: 1
-        - frame: 5911
+        - frame: 5914
           foot: 0
         - frame: 5948
           foot: 0
@@ -676,6 +676,7 @@ MonoBehaviour:
         leftContactBoneName: 
         rightContactBoneName: 
         contactVelocityThreshold: 0.15
+        contactHeightTolerance: 0.04
         smoothingRadius: 6
         standingSpeed: 0.1
         standingPeriod: 1

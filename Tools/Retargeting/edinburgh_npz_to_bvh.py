@@ -2,7 +2,7 @@
 
     python Tools/Retargeting/edinburgh_npz_to_bvh.py \
         --npz External/LFS/edinburgh_locomotion_mocap_dataset/data/edinburgh_locomotion_test.npz \
-        --out-dir Assets/LFS/Animation/Edinburgh/bvh --name edin_test --verify
+        --out-dir External/LFS/Edinburgh/bvh --name edin_test --verify
 
 The release holds no motion files: each sequence is 240 frames of 21 joint *positions* plus
 three root velocity scalars, with no rotations, no hierarchy and no skeleton. Every retarget

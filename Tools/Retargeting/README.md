@@ -8,9 +8,9 @@ Run it from Unity — `MoSynth/Retargeting/Run Batch…` — or directly:
 
 ```
 blender --background <setup>.blend --python Tools/Retargeting/batch_retarget.py -- \
-    --bvh-dir Assets/LFS/Animation/lafan1/bvh \
+    --bvh-dir Assets/LFS/Animation/Original/Lafan1 \
     --pattern "*_subject1.bvh" \
-    --out     Assets/LFS/Animation/lafan1/retargeted/lafan1_subject1.fbx
+    --out     Assets/LFS/Animation/Retargeted/LafanCorrected/Lafan1/lafan1_subject1.fbx
 ```
 
 `--dry-run` resolves the setup and lists the clips without doing any work; `--limit N` stops
@@ -28,7 +28,7 @@ runs one Blender process per shard:
 python Tools/Retargeting/run_batch_all.py \
     --setup   Assets/LFS/Retargeting/bandai-namco/bandai_namco_retarget_to_corrected_lafan_claude.blend \
     --bvh-dir External/LFS/Bandai-Namco-Research-Motiondataset/dataset/Bandai-Namco-Research-Motiondataset-2/data \
-    --out-dir Assets/LFS/Animation/bandai-namco/retargeted \
+    --out-dir Assets/LFS/Animation/Retargeted/LafanCorrected/BandaiNamco \
     --keep-capture-position --simplify 1 --workers 6
 ```
 
@@ -60,8 +60,8 @@ memory near Bandai's rather than the clip count:
 ```
 python Tools/Retargeting/run_batch_all.py \
     --setup   Assets/LFS/Retargeting/lafan_bvh_to_lafan_corrected.blend \
-    --bvh-dir Assets/LFS/Animation/lafan1/bvh \
-    --out-dir Assets/LFS/Animation/LafanCorrected \
+    --bvh-dir Assets/LFS/Animation/Original/Lafan1 \
+    --out-dir Assets/LFS/Animation/Retargeted/LafanCorrected/Lafan1 \
     --prefix lafan --shard-by action --max-per-file 10 --simplify 1 --workers 4
 ```
 
@@ -72,7 +72,7 @@ Edinburgh's 1855 clips are short and uniform, and its file names carry no motion
 default scheme reads them as one motion and splits it on the clip cap alone:
 
 ```
-python Tools/Retargeting/run_batch_all.py     --setup   Assets/LFS/Retargeting/edinburgh_bvh_to_lafan_corrected.blend     --bvh-dir Assets/LFS/Animation/Edinburgh/bvh     --out-dir Assets/LFS/Animation/LafanCorrected/edinburgh     --prefix "" --max-per-file 250 --simplify 1 --workers 4
+python Tools/Retargeting/run_batch_all.py     --setup   Assets/LFS/Retargeting/edinburgh_bvh_to_lafan_corrected.blend     --bvh-dir External/LFS/Edinburgh/bvh     --out-dir Assets/LFS/Animation/Retargeted/LafanCorrected/Edinburgh     --prefix "" --max-per-file 250 --simplify 1 --workers 4
 ```
 
 That gives 9 shards — eight of `edin_locomotion` and one of `edin_test` — peaking at 27,600
@@ -183,6 +183,65 @@ has to do:
   already slides a planted toe 5.5 cm/s, and retargeting onto an actor of different proportions
   roughly doubles it: 10.8 cm/s against LAFAN's 1.9 cm/s measured the same way.
 
+## Holden's raw Edinburgh captures
+
+The Edinburgh Locomotion database above is not raw capture. Every one of its 1,855 windows matches,
+exactly, a frame range of Holden's own takes, processed by `export.py` from the SIGGRAPH 2016 data:
+240-frame windows at a 120-frame stride, built from the PFNN `LocomotionFlat` takes, their mirrored
+copies, and the motionsynth `edin_locomotion` segments. So the windowed set holds each frame about
+3.4 times. The takes themselves are rotational BVH on one 31-joint skeleton, and they need no solve:
+
+```
+python Tools/Retargeting/holden_edinburgh_to_bvh.py
+```
+
+That writes the 70 un-mirrored flat-locomotion takes (`pfnn_*`, `edin_locomotion_*`,
+`edin_locomotion_valid_*`) to `External/LFS/HoldenEdinburgh/bvh/` at 60 fps, in centimetres,
+plus a `rest.bvh` of the skeleton's zero pose standing on the floor. It keeps every second capture
+frame and filters nothing, so output frame `i` is capture frame `2i`.
+
+`bvh_to_fbx.py` packs BVH files that share a skeleton into one FBX of that skeleton, without
+retargeting, leading with the rest take:
+
+```
+blender --background --factory-startup --python Tools/Retargeting/bvh_to_fbx.py -- \
+    --rest External/LFS/HoldenEdinburgh/bvh/rest.bvh \
+    --files-from Assets/LFS/Animation/Original/HoldenEdinburgh/.batch/edin_locomotion.txt \
+    --fps 60 --out Assets/LFS/Animation/Original/HoldenEdinburgh/edin_locomotion.fbx
+```
+
+**These FBX files are for annotating the motion as captured.** A take is annotated on the capture's
+own rig, and the annotation then copies to a retarget of the same BVH files, frame for frame. That
+holds only while the two keep the same frames. `batch_retarget.py` bakes one output frame per BVH
+frame, but **the setup blend's scene must run at 60 fps**, or the retarget's take is timed at the
+wrong rate.
+
+`holden_edinburgh_contacts.py` detects heel (`*Foot`) and toe (`*ToeBase`) ground contact on the
+120 fps capture and writes them, as `contact.<bone>` tag toggles on the 60 fps frames, to
+`.batch/contacts.json`. It reads the floor point under each joint carried in that bone's frame
+(calibrated once from the level-floor PFNN takes and shared across the 31-joint skeleton), not the
+joint itself, because the foot rolls about the heel and the ball, and reports its onsets against
+the footstrikes in each take's `.phase` file. Two things decide how far to trust it:
+
+- **The PFNN takes are clean.** Planted feet hold within a few cm/s, and toe onsets land a median
+  3 capture frames before the reference strikes (MAD 3), matching 95.0% of them (97.6% precision);
+  nearly every unmatched strike is a foot that never lifted (only 1 absent out of 3,252). Heel
+  strikes the heel never makes are running forefoot strikes.
+- **The Edinburgh segments slide** and sit roughly 6 cm lower in world Y than PFNN, with a floor
+  varying across the capture volume. Using the shared PFNN sole offsets with a local floor
+  interpolated only across slow low frames (never an unconstrained running minimum, which push-off
+  toe dips pull below the real floor), an adaptive baseline slide margin, and a 14-frame minimum
+  off-gap, they are still tagged `quality.footSliding` and now match 96.9% of heel strikes and 96.4%
+  of toe strikes (98.2% union recall, 97.8% precision, MAD 3 capture frames).
+
+`lafan_contacts.py` applies the same sole-point approach to the 77 raw 30 fps LAFAN1 BVHs under
+`Assets/LFS/Animation/Original/Lafan1/`, writing `Assets/LFS/Animation/Original/Lafan1/.batch/contacts.json` for
+`LeftFoot`, `LeftToe`, `RightFoot`, and `RightToe`. It calibrates each heel's sole offset against
+the flat-stance toe floor plane (avoiding the ~0–2.2 cm per-subject floor offset) and adds an
+elevated rigid-surface pass (weight-bearing sustained stillness, guarding against tiptoe heels) so
+boxes, stairs, and platforms in `obstacles*` and `walk3*` are captured alongside ground contacts.
+Apply either JSON in Unity via `MoSynth/Animation/Apply Contacts/...` (`ContactAnnotationImporter`).
+
 ## 100STYLE
 
 100STYLE (`External/LFS/100STYLE/bvh/<Style>/<Style>_<Gait>.bvh`, 810 clips over 100 styles) is real
@@ -225,7 +284,7 @@ The Y Bot setup is built from it as in *Retargeting onto a Mixamo character*, pa
 python Tools/Retargeting/run_batch_all.py \
     --setup   Assets/LFS/Retargeting/ybot/hundredstyle_bvh_to_ybot.blend \
     --bvh-dir External/LFS/100STYLE/bvh \
-    --out-dir Assets/LFS/Animation/YBot/100style \
+    --out-dir Assets/LFS/Animation/Retargeted/YBot/100Style \
     --prefix 100style --shard-by action --script direct --simplify 1 --workers 4
 ```
 
@@ -240,7 +299,7 @@ blend for exactly that:
 
 ```
 blender --background --python Tools/Retargeting/make_edinburgh_setup.py -- \
-    --bvh Assets/LFS/Animation/Edinburgh/bvh/edin_locomotion_0000.bvh \
+    --bvh External/LFS/Edinburgh/bvh/edin_locomotion_0000.bvh \
     --no-damping --live --clips <a few bvh> \
     --out Assets/LFS/Retargeting/edinburgh_rest_authoring.blend
 ```
@@ -279,8 +338,8 @@ A setup built with `--live` already holds the rig Rokoko would build and throw a
 ```
 blender --background Assets/LFS/Retargeting/edinburgh_rest_authoring.blend \
     --python Tools/Retargeting/direct_retarget.py -- \
-    --bvh-dir Assets/LFS/Animation/Edinburgh/bvh --pattern "edin_test_*.bvh" \
-    --out Assets/LFS/Animation/LafanCorrected/edinburgh/edin_test.fbx
+    --bvh-dir External/LFS/Edinburgh/bvh --pattern "edin_test_*.bvh" \
+    --out Assets/LFS/Animation/Retargeted/LafanCorrected/Edinburgh/edin_test.fbx
 ```
 
 Same command line and the same FBX as `batch_retarget.py`, which it imports as a library for
@@ -320,7 +379,7 @@ character:
 blender --background --python Tools/Retargeting/make_mixamo_setup.py -- \
     --setup Assets/LFS/Retargeting/lafan_bvh_to_lafan_corrected.blend \
     --model-fbx "Assets/LFS/Characters/Y Bot.fbx" \
-    --clips Assets/LFS/Animation/lafan1/bvh/walk1_subject1.bvh \
+    --clips Assets/LFS/Animation/Original/Lafan1/walk1_subject1.bvh \
     --out Assets/LFS/Retargeting/ybot/lafan_bvh_to_ybot.blend
 ```
 

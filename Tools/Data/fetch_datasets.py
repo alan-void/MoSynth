@@ -38,8 +38,7 @@ DOWNLOAD_DIR = REPO_ROOT / "External" / "LFS" / ".downloads"
 
 LAFAN_URL = ("https://github.com/ubisoft/ubisoft-laforge-animation-dataset/raw/master/"
              "lafan1/lafan1.zip")
-# Lowercase because the shard lists and the Assets/LFS index spell it that way.
-LAFAN_DIR = REPO_ROOT / "Assets" / "LFS" / "Animation" / "lafan1" / "bvh"
+LAFAN_DIR = REPO_ROOT / "Assets" / "LFS" / "Animation" / "Original" / "Lafan1"
 
 BANDAI_URL = "https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset"
 BANDAI_COMMIT = "74ead3ba1ae4696404e6086233779f60de8bf9ef"

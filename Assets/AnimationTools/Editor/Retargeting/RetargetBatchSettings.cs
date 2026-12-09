@@ -18,7 +18,7 @@ public class RetargetBatchSettings : ScriptableObject
     public string setupBlendPath = "Assets/LFS/Retargeting/retargeting.blend";
 
     [Tooltip("Folder holding the source BVH files, as a project-relative path.")]
-    public string bvhFolderPath = "Assets/LFS/Animation/lafan1/bvh";
+    public string bvhFolderPath = "Assets/LFS/Animation/Original/Lafan1";
 
     [Tooltip("Glob matched against file names in the BVH folder. One setup blend covers one " +
              "source skeleton, so this selects the clips that belong to it.")]
@@ -26,7 +26,7 @@ public class RetargetBatchSettings : ScriptableObject
 
     [Tooltip("Destination FBX, as a project-relative path. Every matched clip becomes a take " +
              "in this one file.")]
-    public string outputFbxPath = "Assets/LFS/Animation/lafan1/retargeted/lafan1.fbx";
+    public string outputFbxPath = "Assets/LFS/Animation/Retargeted/LafanCorrected/Lafan1/lafan1.fbx";
 
     [Min(0f)]
     [Tooltip("FBX keyframe reduction. 0 keeps every key. On a 7840-frame LAFAN clip, 1 costs " +

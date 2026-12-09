@@ -1,7 +1,7 @@
 """Composes the Edinburgh-to-corrected-rig retarget setup from one converted BVH and the shared rig.
 
     blender --background --python Tools/Retargeting/make_edinburgh_setup.py -- \
-        --bvh Assets/LFS/Animation/Edinburgh/bvh/edin_locomotion_0000.bvh \
+        --bvh External/LFS/Edinburgh/bvh/edin_locomotion_0000.bvh \
         --out Assets/LFS/Retargeting/edinburgh_bvh_to_lafan_corrected.blend
 
 Never pass --factory-startup: the Rokoko addon supplies stage two and the scene properties this
@@ -27,7 +27,7 @@ REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file_
 
 DEFAULT_RIG_BLEND = ("Assets/LFS/Retargeting/bandai-namco/"
                      "bandai_namco_retarget_to_corrected_lafan_claude.blend")
-DEFAULT_BVH = "Assets/LFS/Animation/Edinburgh/bvh/edin_locomotion_0000.bvh"
+DEFAULT_BVH = "External/LFS/Edinburgh/bvh/edin_locomotion_0000.bvh"
 DEFAULT_OUT = "Assets/LFS/Retargeting/edinburgh_bvh_to_lafan_corrected.blend"
 
 # The corrected rig and its skinned mesh, taken from the Bandai setup because only that copy

@@ -3,8 +3,8 @@
 Run headless against a setup .blend (see README.md for what makes a blend a valid setup):
 
     blender --background <setup>.blend --python Tools/Retargeting/batch_retarget.py -- \
-        --bvh-dir Assets/LFS/Animation/lafan1/bvh --pattern "*_subject1.bvh" \
-        --out Assets/LFS/Animation/lafan1/retargeted/lafan1_subject1.fbx
+        --bvh-dir Assets/LFS/Animation/Original/Lafan1 --pattern "*_subject1.bvh" \
+        --out Assets/LFS/Animation/Retargeted/LafanCorrected/Lafan1/lafan1_subject1.fbx
 
 Never pass --factory-startup: the Rokoko addon supplies the second retarget stage. The
 .blend is only ever read; nothing here saves it.

@@ -1,1 +1,1 @@
-Assets/LFS/Animation/lafan1/bvh/push1_subject2.bvh
+Assets/LFS/Animation/Original/Lafan1/push1_subject2.bvh

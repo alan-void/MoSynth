@@ -1,5 +1,5 @@
-Assets/LFS/Animation/lafan1/bvh/ground1_subject1.bvh
-Assets/LFS/Animation/lafan1/bvh/ground1_subject4.bvh
-Assets/LFS/Animation/lafan1/bvh/ground1_subject5.bvh
-Assets/LFS/Animation/lafan1/bvh/ground2_subject2.bvh
-Assets/LFS/Animation/lafan1/bvh/ground2_subject3.bvh
+Assets/LFS/Animation/Original/Lafan1/ground1_subject1.bvh
+Assets/LFS/Animation/Original/Lafan1/ground1_subject4.bvh
+Assets/LFS/Animation/Original/Lafan1/ground1_subject5.bvh
+Assets/LFS/Animation/Original/Lafan1/ground2_subject2.bvh
+Assets/LFS/Animation/Original/Lafan1/ground2_subject3.bvh

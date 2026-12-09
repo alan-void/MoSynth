@@ -3,7 +3,7 @@
     python Tools/Retargeting/run_batch_all.py \
         --setup   Assets/LFS/Retargeting/bandai-namco/bandai_namco_retarget_to_corrected_lafan_claude.blend \
         --bvh-dir External/LFS/Bandai-Namco-Research-Motiondataset/dataset/Bandai-Namco-Research-Motiondataset-2/data \
-        --out-dir Assets/LFS/Animation/bandai-namco/retargeted \
+        --out-dir Assets/LFS/Animation/Retargeted/LafanCorrected/BandaiNamco \
         --simplify 1 --workers 6
 
 `--script direct` runs direct_retarget.py instead, for a setup carrying its own helper rig.

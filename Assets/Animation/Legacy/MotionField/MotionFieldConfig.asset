@@ -1,0 +1,222 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c46cbd39c09fb443816118e8a024778, type: 3}
+  m_Name: MotionFieldConfig
+  m_EditorClassIdentifier: Assembly-CSharp::MotionField.MotionFieldConfig
+  animationClips:
+  - {fileID: 11400000, guid: 83f13ab2065eeee41b3cbf97abcf0914, type: 2}
+  skeleton:
+    root: {fileID: 4765416118212941435, guid: ab4475fe2e1fe874fbbac6e1fd6c7c5d, type: 3}
+  contactVelocityThreshold: 0.15
+  contactBones:
+  - skeleton:
+      root: {fileID: 4765416118212941435, guid: ab4475fe2e1fe874fbbac6e1fd6c7c5d, type: 3}
+    bone: {fileID: -936527584819193664, guid: ab4475fe2e1fe874fbbac6e1fd6c7c5d, type: 3}
+  - skeleton:
+      root: {fileID: 4765416118212941435, guid: ab4475fe2e1fe874fbbac6e1fd6c7c5d, type: 3}
+    bone: {fileID: 5335425888823625634, guid: ab4475fe2e1fe874fbbac6e1fd6c7c5d, type: 3}
+  mirrorClips: 0
+  kNeighbors: 15
+  tugRatio: 0.1
+  posWeight: 1
+  velWeight: 0.06
+  locomotionFactor: 1
+  locomotionSpeedThreshold: 0.5
+  travelFactor: 0.5
+  boneWeights:
+  - name: Model:LeftHandThumb1
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandThumb2
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandThumb3
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandThumb4
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandThumb4_end
+    position: 0
+    velocity: 0
+  - name: Model:LeftInHandIndex
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandIndex1
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandIndex2
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandIndex3
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandIndex4
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandIndex4_end
+    position: 0
+    velocity: 0
+  - name: Model:LeftInHandMiddle
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandMiddle1
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandMiddle2
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandMiddle3
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandMiddle4
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandMiddle4_end
+    position: 0
+    velocity: 0
+  - name: Model:LeftInHandPinky
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandPinky1
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandPinky2
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandPinky3
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandPinky4
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandPinky4_end
+    position: 0
+    velocity: 0
+  - name: Model:LeftInHandRing
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandRing1
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandRing2
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandRing3
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandRing4
+    position: 0
+    velocity: 0
+  - name: Model:LeftHandRing4_end
+    position: 0
+    velocity: 0
+  - name: Model:RightHandThumb1
+    position: 0
+    velocity: 0
+  - name: Model:RightHandThumb2
+    position: 0
+    velocity: 0
+  - name: Model:RightHandThumb3
+    position: 0
+    velocity: 0
+  - name: Model:RightHandThumb4
+    position: 0
+    velocity: 0
+  - name: Model:RightHandThumb4_end
+    position: 0
+    velocity: 0
+  - name: Model:RightInHandIndex
+    position: 0
+    velocity: 0
+  - name: Model:RightHandIndex1
+    position: 0
+    velocity: 0
+  - name: Model:RightHandIndex2
+    position: 0
+    velocity: 0
+  - name: Model:RightHandIndex3
+    position: 0
+    velocity: 0
+  - name: Model:RightHandIndex4
+    position: 0
+    velocity: 0
+  - name: Model:RightHandIndex4_end
+    position: 0
+    velocity: 0
+  - name: Model:RightInHandMiddle
+    position: 0
+    velocity: 0
+  - name: Model:RightHandMiddle1
+    position: 0
+    velocity: 0
+  - name: Model:RightHandMiddle2
+    position: 0
+    velocity: 0
+  - name: Model:RightHandMiddle3
+    position: 0
+    velocity: 0
+  - name: Model:RightHandMiddle4
+    position: 0
+    velocity: 0
+  - name: Model:RightHandMiddle4_end
+    position: 0
+    velocity: 0
+  - name: Model:RightInHandPinky
+    position: 0
+    velocity: 0
+  - name: Model:RightHandPinky1
+    position: 0
+    velocity: 0
+  - name: Model:RightHandPinky2
+    position: 0
+    velocity: 0
+  - name: Model:RightHandPinky3
+    position: 0
+    velocity: 0
+  - name: Model:RightHandPinky4
+    position: 0
+    velocity: 0
+  - name: Model:RightHandPinky4_end
+    position: 0
+    velocity: 0
+  - name: Model:RightInHandRing
+    position: 0
+    velocity: 0
+  - name: Model:RightHandRing1
+    position: 0
+    velocity: 0
+  - name: Model:RightHandRing2
+    position: 0
+    velocity: 0
+  - name: Model:RightHandRing3
+    position: 0
+    velocity: 0
+  - name: Model:RightHandRing4
+    position: 0
+    velocity: 0
+  - name: Model:RightHandRing4_end
+    position: 0
+    velocity: 0
+  thetaCount: 17
+  epochs: 300
+  gamma: 0.99
+  device: 0
+  knnChunk: 64
+  stateChunk: 512
+  umapFeatures: 0
+  umapNeighbors: 80
+  umapMinDist: 0.1
+  umapComponents: 3
+  umapSeed: 42
+  hasPoseDatabase: 1
+  hasTrained: 0

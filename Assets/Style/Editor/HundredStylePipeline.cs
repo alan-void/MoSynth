@@ -32,12 +32,12 @@ public static class HundredStylePipeline
     private const string LogPrefix = "[Style Pipeline]";
     private const string MenuRoot = "MoSynth/Style/Pipeline/";
 
-    private const string FbxFolder = "Assets/LFS/Animation/YBot/100style";
+    private const string FbxFolder = "Assets/LFS/Animation/Retargeted/YBot/100Style";
     private const string FbxPrefix = "100style_";
     private const string RestPoseTake = "T-Pose";
-    private const string ClipsRoot = "Assets/Animation/YBot/100style";
+    private const string ClipsRoot = "Assets/Animation/AnnotatedClips/Retargeted/YBot/100Style";
 
-    private const string ConfigFolder = "Assets/Animation/Style";
+    private const string ConfigFolder = "Assets/Animation/Configs/YBot/Style";
     private const string ConfigPath = ConfigFolder + "/YBot100Style.asset";
 
     private const string BasePrefabPath = "Assets/Prefabs/YBot/Mm_YBot.prefab";

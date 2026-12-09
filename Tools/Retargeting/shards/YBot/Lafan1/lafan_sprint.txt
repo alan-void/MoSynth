@@ -1,2 +1,2 @@
-Assets/LFS/Animation/lafan1/bvh/sprint1_subject2.bvh
-Assets/LFS/Animation/lafan1/bvh/sprint1_subject4.bvh
+Assets/LFS/Animation/Original/Lafan1/sprint1_subject2.bvh
+Assets/LFS/Animation/Original/Lafan1/sprint1_subject4.bvh

@@ -2,7 +2,7 @@
 
     blender --background --python Tools/Retargeting/edinburgh_solve_preview.py -- \
         --npz External/LFS/edinburgh_locomotion_mocap_dataset/data/edinburgh_locomotion_test.npz \
-        --bvh Assets/LFS/Animation/Edinburgh/bvh/edin_test_00.bvh \
+        --bvh External/LFS/Edinburgh/bvh/edin_test_00.bvh \
         --index 0 --out Assets/LFS/Retargeting/edinburgh_solve_preview.blend
 
 The release is 21 joint positions per frame and nothing else, so the only way to judge the solved

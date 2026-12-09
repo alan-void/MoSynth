@@ -3,7 +3,7 @@
     blender --background --python Tools/Retargeting/make_mixamo_setup.py -- \
         --setup Assets/LFS/Retargeting/lafan_bvh_to_lafan_corrected.blend \
         --model-fbx "Assets/LFS/Characters/Y Bot.fbx" \
-        --clips Assets/LFS/Animation/lafan1/bvh/walk1_subject1.bvh \
+        --clips Assets/LFS/Animation/Original/Lafan1/walk1_subject1.bvh \
         --out Assets/LFS/Retargeting/ybot/lafan_bvh_to_ybot.blend
 
 Never pass --factory-startup: the setups this reads carry Rokoko scene properties, which only load

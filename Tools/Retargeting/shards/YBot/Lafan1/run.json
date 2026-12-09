@@ -3,5 +3,5 @@
   "script": "direct",
   "simplify": 1.0,
   "keep_capture_position": false,
-  "out_dir": "Assets/LFS/Animation/YBot/Lafan1"
+  "out_dir": "Assets/LFS/Animation/Retargeted/YBot/Lafan1"
 }

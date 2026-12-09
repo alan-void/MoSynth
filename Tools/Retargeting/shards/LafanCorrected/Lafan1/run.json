@@ -3,5 +3,5 @@
   "script": "batch",
   "simplify": 1.0,
   "keep_capture_position": false,
-  "out_dir": "Assets/LFS/Animation/LafanCorrected/Lafan1"
+  "out_dir": "Assets/LFS/Animation/Retargeted/LafanCorrected/Lafan1"
 }

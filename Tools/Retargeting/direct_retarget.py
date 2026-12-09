@@ -1,8 +1,8 @@
 """Replays a retarget setup that carries its own helper rig, without Rokoko.
 
     blender --background <setup>.blend --python Tools/Retargeting/direct_retarget.py -- \
-        --bvh-dir Assets/LFS/Animation/Edinburgh/bvh --pattern "edin_test_0*.bvh" \
-        --out Assets/LFS/Animation/LafanCorrected/edinburgh/edin_test.fbx
+        --bvh-dir External/LFS/Edinburgh/bvh --pattern "edin_test_0*.bvh" \
+        --out Assets/LFS/Animation/Retargeted/LafanCorrected/Edinburgh/edin_test.fbx
 
 Same command line and the same FBX as batch_retarget.py, and it borrows that module for
 everything except the retarget itself -- import, export, manifest, the `done` sentinel.
