@@ -347,20 +347,38 @@ public class MotionFieldConfigEditor : UnityEditor.Editor
     {
         EditorGUILayout.LabelField("Value Function", EditorStyles.boldLabel);
 
-        var valuePath = config.GetValueFunctionPath();
         var databaseExists = File.Exists(config.GetPoseDatabasePath());
-        var trained = File.Exists(valuePath);
+        var seedsValid = config.TryValidateTrainingSeeds(out var seedError);
+        var anyTrained = false;
+        var shownSeeds = new HashSet<int>();
 
-        EditorGUILayout.LabelField("Trained file",
-            trained
-                ? $"{ProjectRelative(valuePath)}  ({new FileInfo(valuePath).Length / 1024} KB)"
-                : "not trained yet");
+        if (config.trainingSeeds != null)
+        {
+            foreach (var trainingSeed in config.trainingSeeds)
+            {
+                if (!shownSeeds.Add(trainingSeed)) continue;
+                var label = trainingSeed == config.seed
+                    ? $"Seed {trainingSeed} (default)"
+                    : $"Seed {trainingSeed}";
+                anyTrained |= DrawSeedFileStatus(label, config.GetValueFunctionPath(trainingSeed));
+            }
+        }
+
+        if (shownSeeds.Add(config.seed))
+        {
+            anyTrained |= DrawSeedFileStatus($"Default seed {config.seed}", config.GetValueFunctionPath());
+        }
+
+        if (!seedsValid)
+        {
+            EditorGUILayout.HelpBox(seedError, MessageType.Error);
+        }
 
         if (!databaseExists)
         {
             EditorGUILayout.HelpBox("Generate the pose database first.", MessageType.Warning);
         }
-        else if (trained)
+        else if (anyTrained)
         {
             DrawBuildState(config.hasTrained,
                 "The config changed since the value function was trained. Until it is retrained " +
@@ -374,13 +392,44 @@ public class MotionFieldConfigEditor : UnityEditor.Editor
                 "time and stall the running MotionFieldStage.", MessageType.Info);
         }
 
-        using (new EditorGUI.DisabledScope(!databaseExists || EditorApplication.isPlayingOrWillChangePlaymode))
+        var blocked = !databaseExists || EditorApplication.isPlayingOrWillChangePlaymode;
+        var multiSeed = config.trainingSeeds != null && config.trainingSeeds.Count > 1;
+        var singleNonDefault = config.trainingSeeds != null && config.trainingSeeds.Count == 1 &&
+                               config.trainingSeeds[0] != config.seed;
+
+        using (new EditorGUI.DisabledScope(blocked || !seedsValid))
         {
-            if (GUILayout.Button("Train Motion Field", GUILayout.Height(30)))
+            var buttonLabel = multiSeed
+                ? $"Train All Seeds ({string.Join(", ", config.trainingSeeds)})"
+                : config.trainingSeeds != null && config.trainingSeeds.Count == 1
+                    ? $"Train Motion Field (seed {config.trainingSeeds[0]})"
+                    : "Train All Seeds";
+            if (GUILayout.Button(buttonLabel, GUILayout.Height(30)))
             {
-                TrainMotionField(config);
+                TrainMotionField(config, config.trainingSeeds);
             }
         }
+
+        if (multiSeed || singleNonDefault || !seedsValid)
+        {
+            using (new EditorGUI.DisabledScope(blocked))
+            {
+                if (GUILayout.Button($"Train Default Seed Only (seed {config.seed})", GUILayout.Height(22)))
+                {
+                    TrainMotionField(config, config.seed);
+                }
+            }
+        }
+    }
+
+    private static bool DrawSeedFileStatus(string label, string valuePath)
+    {
+        var trained = File.Exists(valuePath);
+        EditorGUILayout.LabelField(label,
+            trained
+                ? $"{ProjectRelative(valuePath)}  ({new FileInfo(valuePath).Length / 1024} KB)"
+                : "not trained yet");
+        return trained;
     }
 
     private void DrawVisualizationSection(MotionFieldConfig config)
@@ -462,8 +511,8 @@ public class MotionFieldConfigEditor : UnityEditor.Editor
     }
 
     /// <summary>
-    /// Fit the value function and write it beside the pose database. Sets
-    /// <see cref="MotionFieldConfig.hasTrained"/> only when training actually produced one.
+    /// Fit the value function for <see cref="MotionFieldConfig.seed"/> and write it beside the pose
+    /// database. Sets <see cref="MotionFieldConfig.hasTrained"/> only when training actually produced one.
     /// </summary>
     /// <returns>The trainer's summary as JSON, or null when training failed.</returns>
     public static string TrainMotionField(MotionFieldConfig config) => TrainMotionField(config, config.seed);
@@ -474,7 +523,31 @@ public class MotionFieldConfigEditor : UnityEditor.Editor
     /// </summary>
     public static string TrainMotionField(MotionFieldConfig config, int seed)
     {
-        string summaryJson = null;
+        var summaries = TrainMotionField(config, new[] { seed });
+        return summaries != null && summaries.Count > 0 ? summaries[0] : null;
+    }
+
+    /// <summary>
+    /// Fit value functions for every seed in <paramref name="seeds"/> in one pass, sharing one
+    /// transition-table precompute across them.
+    /// </summary>
+    /// <returns>Per-seed trainer summaries as JSON in the same order as <paramref name="seeds"/>, or null on failure.</returns>
+    public static IReadOnlyList<string> TrainMotionField(MotionFieldConfig config, IReadOnlyList<int> seeds)
+    {
+        if (seeds == null || seeds.Count == 0)
+        {
+            Debug.LogError($"[MotionField] '{config.name}': no training seeds supplied.", config);
+            return null;
+        }
+
+        if (new HashSet<int>(seeds).Count != seeds.Count)
+        {
+            Debug.LogError($"[MotionField] '{config.name}': duplicate training seed in [{string.Join(", ", seeds)}].",
+                config);
+            return null;
+        }
+
+        List<string> summaryJsons = null;
 
         // A domain reload while the interpreter is mid-call takes the editor down with it, so hold
         // reloads off for the duration.
@@ -492,11 +565,22 @@ public class MotionFieldConfigEditor : UnityEditor.Editor
             {
                 PyObject trainer = PythonRuntime.Import("motion_field.trainer", reload: true);
 
-                using var args = new PyTuple(new[]
+                using var pySeeds = new PyList();
+                using var pyOutPaths = new PyList();
+                for (var i = 0; i < seeds.Count; i++)
+                {
+                    using var pySeed = seeds[i].ToPython();
+                    using var pyOutPath = config.GetValueFunctionPath(seeds[i]).ToPython();
+                    pySeeds.Append(pySeed);
+                    pyOutPaths.Append(pyOutPath);
+                }
+
+                using var args = new PyTuple(new PyObject[]
                 {
                     config.GetAssetPath().ToPython(),
                     config.name.ToPython(),
-                    config.GetValueFunctionPath(seed).ToPython(),
+                    pySeeds,
+                    pyOutPaths,
                 });
 
                 using var kwargs = new PyDict();
@@ -519,17 +603,23 @@ public class MotionFieldConfigEditor : UnityEditor.Editor
                 kwargs["device"] = config.DeviceName.ToPython();
                 kwargs["knn_chunk"] = config.knnChunk.ToPython();
                 kwargs["state_chunk"] = config.stateChunk.ToPython();
-                kwargs["seed"] = seed.ToPython();
                 kwargs["progress"] = report.ToPython();
 
-                using PyObject summary = trainer.InvokeMethod("train", args, kwargs);
-                Debug.Log($"[MotionField] {summary}");
+                using PyObject summaries = trainer.InvokeMethod("train_seeds", args, kwargs);
+                var count = (int)summaries.Length();
+                var results = new List<string>(count);
+                for (var i = 0; i < count; i++)
+                {
+                    using PyObject summary = summaries[i];
+                    Debug.Log($"[MotionField] {summary}");
+                    results.Add(PythonRuntime.ToJson(summary));
+                }
 
-                // Only on success: if train() throws, the old value function on disk is still stale.
+                // Only on success: if train_seeds() throws, the old value functions on disk are still stale.
                 config.hasTrained = true;
                 EditorUtility.SetDirty(config);
                 AssetDatabase.SaveAssetIfDirty(config);
-                summaryJson = PythonRuntime.ToJson(summary);
+                summaryJsons = results;
             }
 
             GC.KeepAlive(report);
@@ -545,7 +635,7 @@ public class MotionFieldConfigEditor : UnityEditor.Editor
             AssetDatabase.Refresh();
         }
 
-        return summaryJson;
+        return summaryJsons;
     }
 
     /// <summary>

@@ -127,6 +127,18 @@ class SpeedValueFunctionFitTests(unittest.TestCase):
         np.testing.assert_allclose(halfway, 0.5 * (self.values[:, 2, 1] + self.values[:, 2, 2]),
                                    atol=1e-5)
 
+    def test_seeded_value_iteration_converges_to_the_same_fixed_point(self):
+        from motion_field.trainer import train_value_function
+        seeded_values, seeded_scores = train_value_function(
+            self.delta_yaw, self.indices, self.weights,
+            state_scores=self.state_scores, locomotion_factor=1.0,
+            arrival_speed=self.arrival_speed, speed_factor=1.0, speeds=self.speeds,
+            locomotion_speed_threshold=self.THRESHOLD,
+            theta_count=self.theta_count, epochs=400, gamma=self.GAMMA, device='cpu',
+            residual_tolerance=1e-7, seed=42)
+        self.assertLess(seeded_scores[-1, 2], 1e-6)
+        np.testing.assert_allclose(seeded_values, self.values, atol=1e-4)
+
 
 class ValueFunctionFormatTests(unittest.TestCase):
     def setUp(self):

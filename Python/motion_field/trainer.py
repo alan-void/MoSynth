@@ -48,6 +48,9 @@ from training.seeding import seed_everything
 # states_per_chunk * K * K * (bones+2) * 4 floats.
 DEFAULT_STATE_CHUNK = 512
 
+# Scale of the seeded initial value table V_0 ~ N(0, DEFAULT_INIT_STD^2).
+DEFAULT_INIT_STD = 1.0
+
 
 def _noop_progress(stage: str, fraction: float) -> None:
     pass
@@ -151,6 +154,9 @@ def train_value_function(delta_yaw, value_indices, value_weights,
                          locomotion_speed_threshold=0.5,
                          theta_count=17, epochs=300, gamma=0.99,
                          device=None, residual_tolerance=1e-5,
+                         seed: int | None = None,
+                         init_std: float = DEFAULT_INIT_STD,
+                         state_chunk: int = DEFAULT_STATE_CHUNK,
                          progress=_noop_progress):
     """
     Fitted value iteration.
@@ -208,6 +214,14 @@ def train_value_function(delta_yaw, value_indices, value_weights,
     :param device: torch device name, or None to pick via `resolve_device`.
     :param residual_tolerance: stop early once the mean Bellman residual for
         an epoch, over every speed, falls below this.
+    :param seed: optional integer seed. When set, V_0 is drawn from
+        ``N(0, init_std^2)`` and each epoch runs in-place Gauss-Seidel backups
+        over a random permutation of state blocks, using a dedicated CPU
+        generator so the same seed repeats across CPU and CUDA while different
+        seeds follow distinct trajectories toward the Bellman fixed point.
+        When None, V_0 starts at zero with deterministic synchronous backups.
+    :param init_std: standard deviation of the seeded initial value table V_0.
+    :param state_chunk: maximum states per Gauss-Seidel block when seeded.
     :param progress: optional callable(stage_name, fraction_0_to_1).
     :return: (V (states, theta_count, speed_count) f32, scores (epochs_run, 3) f32)
         where scores columns are the min / max / mean Bellman residual per epoch.
@@ -217,7 +231,17 @@ def train_value_function(delta_yaw, value_indices, value_weights,
     speeds = speed_grid() if speeds is None else np.asarray(speeds, dtype=np.float32).reshape(-1)
     speed_count = speeds.shape[0]
 
-    values = torch.zeros((states_count, theta_count, speed_count), device=device)
+    generator = None
+    if seed is not None:
+        # Drawn on CPU so a seed starts from the same V_0 on CPU and CUDA alike.
+        generator = torch.Generator(device='cpu').manual_seed(int(seed))
+        if init_std > 0.0:
+            values = (torch.randn((states_count, theta_count, speed_count),
+                                  generator=generator, dtype=torch.float32) * float(init_std)).to(device)
+        else:
+            values = torch.zeros((states_count, theta_count, speed_count), device=device)
+    else:
+        values = torch.zeros((states_count, theta_count, speed_count), device=device)
     delta = torch.from_numpy(delta_yaw).to(device, torch.float32)
     neighbour_ids = torch.from_numpy(value_indices).to(device, torch.long)
     neighbour_weights = torch.from_numpy(value_weights).to(device, torch.float32)
@@ -264,24 +288,58 @@ def train_value_function(delta_yaw, value_indices, value_weights,
     scores = np.zeros((epochs, 3), dtype=np.float32)
     epochs_run = 0
 
+    blocks = None
+    if generator is not None:
+        block_size = max(1, min(int(state_chunk), max(1, (states_count + 3) // 4)))
+        blocks = [(start, min(start + block_size, states_count))
+                  for start in range(0, states_count, block_size)]
+
     for epoch in range(epochs):
-        updated = torch.empty_like(values)
-        for slot in range(speed_count):
-            neighbour_values = values[:, :, slot][neighbour_ids]         # (S, A, J, T)
-            at_lower = torch.gather(neighbour_values, 3, lower_id)
-            at_upper = torch.gather(neighbour_values, 3, upper_id)
+        if blocks is None:
+            updated = torch.empty_like(values)
+            for slot in range(speed_count):
+                neighbour_values = values[:, :, slot][neighbour_ids]         # (S, A, J, T)
+                at_lower = torch.gather(neighbour_values, 3, lower_id)
+                at_upper = torch.gather(neighbour_values, 3, upper_id)
 
-            # Interpolate over the task grid first, then over motion space.
-            by_task = (1.0 - alpha) * at_lower + alpha * at_upper
-            expected_next = (by_task * neighbour_weights.unsqueeze(-1)).sum(dim=2)
+                # Interpolate over the task grid first, then over motion space.
+                by_task = (1.0 - alpha) * at_lower + alpha * at_upper
+                expected_next = (by_task * neighbour_weights.unsqueeze(-1)).sum(dim=2)
 
-            rewards = heading_rewards + speed_rewards[slot].unsqueeze(-1)
-            q_values = rewards + gamma * expected_next
-            updated[:, :, slot] = q_values.max(dim=1).values
+                rewards = heading_rewards + speed_rewards[slot].unsqueeze(-1)
+                q_values = rewards + gamma * expected_next
+                updated[:, :, slot] = q_values.max(dim=1).values
 
-        residual = torch.abs(values - updated)
+            residual = torch.abs(values - updated)
+            values = updated
+        else:
+            # Shuffled block Gauss-Seidel: each block reads the latest values from earlier
+            # blocks in this epoch's permutation, converging to the same Bellman fixed point.
+            previous = values.clone()
+            order = torch.randperm(len(blocks), generator=generator).tolist()
+            for block_index in order:
+                start, stop = blocks[block_index]
+                block_ids = neighbour_ids[start:stop]
+                block_lower = lower_id[start:stop]
+                block_upper = upper_id[start:stop]
+                block_alpha = alpha[start:stop]
+                block_weights = neighbour_weights[start:stop].unsqueeze(-1)
+                block_heading = heading_rewards[start:stop]
+                for slot in range(speed_count):
+                    neighbour_values = values[:, :, slot][block_ids]
+                    at_lower = torch.gather(neighbour_values, 3, block_lower)
+                    at_upper = torch.gather(neighbour_values, 3, block_upper)
+
+                    by_task = (1.0 - block_alpha) * at_lower + block_alpha * at_upper
+                    expected_next = (by_task * block_weights).sum(dim=2)
+
+                    rewards = block_heading + speed_rewards[slot, start:stop].unsqueeze(-1)
+                    q_values = rewards + gamma * expected_next
+                    values[start:stop, :, slot] = q_values.max(dim=1).values
+
+            residual = torch.abs(previous - values)
+
         scores[epoch] = (residual.min().item(), residual.max().item(), residual.mean().item())
-        values = updated
         epochs_run = epoch + 1
 
         progress('Value iteration', epochs_run / epochs)
@@ -289,6 +347,142 @@ def train_value_function(delta_yaw, value_indices, value_weights,
             break
 
     return values.cpu().numpy(), scores[:epochs_run]
+
+
+def train_seeds(data_dir: str,
+                db_name: str,
+                seeds,
+                out_paths,
+                k_neighbors: int = 15,
+                theta_count: int = 17,
+                epochs: int = 300,
+                gamma: float = 0.99,
+                tug_ratio: float = 0.1,
+                pos_weight: float = 1.0,
+                vel_weight: float = 0.06,
+                bone_weights=None,
+                locomotion_factor: float = 1.0,
+                locomotion_speed_threshold: float = 0.5,
+                travel_factor: float = 0.5,
+                speed_factor: float = 1.0,
+                speed_count: int = 5,
+                min_speed: float = 0.0,
+                max_speed: float = 2.0,
+                device: str = 'auto',
+                knn_chunk: int = 64,
+                state_chunk: int = DEFAULT_STATE_CHUNK,
+                residual_tolerance: float = 1e-5,
+                init_std: float = DEFAULT_INIT_STD,
+                progress=None) -> list[dict]:
+    """
+    Train value functions for one or more seeds, sharing one transition-table precompute.
+
+    Because the k-NN transition tables depend only on the pose database and similarity
+    metric, precomputing them once avoids repeating the dominant cost when fitting
+    several seeds. Each seed runs with its own generator, so a seed's output does not
+    depend on the other seeds in the batch.
+
+    :param seeds: sequence of distinct integer seeds, at least one.
+    :param out_paths: destination `.mffield.npz` paths, one per seed in the same order.
+    :return: list of per-seed summary dicts, in the same order as `seeds`.
+    """
+    seeds = [int(seed) for seed in seeds]
+    out_paths = [str(path) for path in out_paths]
+    if not seeds:
+        raise ValueError('seeds must contain at least one seed')
+    if len(seeds) != len(out_paths):
+        raise ValueError(f'seeds ({len(seeds)}) and out_paths ({len(out_paths)}) must have the same length')
+    if len(set(seeds)) != len(seeds):
+        raise ValueError(f'seeds must be distinct, got {seeds}')
+
+    progress = progress or _noop_progress
+    started = time.perf_counter()
+
+    speeds = speed_grid(min_speed, max_speed, speed_count)
+
+    progress('Loading pose database', 0.0)
+    skeleton, poses_x, poses_v, poses_y, _, _, frame_time, _ = load_animations(data_dir, db_name)
+
+    motion_field = MotionField(poses_x, poses_v, poses_y, skeleton, frame_time,
+                               device=device, pos_weight=pos_weight, vel_weight=vel_weight,
+                               k_neighbors=k_neighbors, tug_ratio=tug_ratio,
+                               knn_chunk=knn_chunk, bone_weights=bone_weights,
+                               locomotion_factor=locomotion_factor,
+                               locomotion_speed_threshold=locomotion_speed_threshold,
+                               travel_factor=travel_factor,
+                               speed_factor=speed_factor)
+
+    delta_yaw, travel_beta, travel_weight, arrival_speed, value_indices, value_weights = build_tables(
+        motion_field, k_neighbors, tug_ratio,
+        state_chunk=state_chunk, knn_chunk=knn_chunk, progress=progress)
+    table_seconds = round(time.perf_counter() - started, 2)
+
+    multi = len(seeds) > 1
+    if multi:
+        print(f'[MotionField] precomputed transition tables for {motion_field.states_count} states '
+              f'in {table_seconds}s on {motion_field.device}')
+
+    summaries = []
+    for index, (seed, out_path) in enumerate(zip(seeds, out_paths)):
+        seed_started = time.perf_counter()
+        seed_everything(seed)
+
+        if multi:
+            suffix = f' (seed {seed}, {index + 1}/{len(seeds)})'
+            seed_progress = lambda stage, fraction, s=suffix: progress(stage + s, fraction)
+        else:
+            seed_progress = progress
+
+        values, scores = train_value_function(
+            delta_yaw, value_indices, value_weights,
+            state_scores=motion_field.state_scores,
+            locomotion_factor=locomotion_factor,
+            travel_beta=travel_beta, travel_weight=travel_weight,
+            travel_factor=travel_factor,
+            arrival_speed=arrival_speed, speed_factor=speed_factor, speeds=speeds,
+            locomotion_speed_threshold=locomotion_speed_threshold,
+            theta_count=theta_count, epochs=epochs, gamma=gamma,
+            device=motion_field.device, residual_tolerance=residual_tolerance,
+            seed=seed, init_std=init_std, state_chunk=state_chunk,
+            progress=seed_progress)
+
+        seed_progress('Writing value function', 1.0)
+        mfio.save_value_function(out_path, values, scores,
+                                 theta_count=int(theta_count), gamma=float(gamma),
+                                 k_neighbors=int(k_neighbors), speeds=speeds)
+
+        fit_seconds = round(time.perf_counter() - seed_started, 2)
+        # Attribute the shared precompute to the first seed so summing `seconds` across
+        # a batch equals the batch's total wall-clock time.
+        seconds = round(table_seconds + fit_seconds, 2) if index == 0 else fit_seconds
+
+        summary = {
+            'out_path': out_path,
+            'states_count': int(motion_field.states_count),
+            'theta_count': int(theta_count),
+            'speeds': [float(speed) for speed in speeds],
+            'epochs_run': int(scores.shape[0]),
+            'final_residual': float(scores[-1, 2]) if scores.size else float('nan'),
+            'device': motion_field.device,
+            'seed': int(seed),
+            'table_seconds': table_seconds,
+            'fit_seconds': fit_seconds,
+            'seconds': seconds,
+        }
+        summaries.append(summary)
+
+        if multi:
+            print(f'[MotionField] seed {seed}: fitted {summary["states_count"]} states x '
+                  f'{summary["theta_count"]} headings x {len(speeds)} speeds in {fit_seconds}s on '
+                  f'{summary["device"]} ({summary["epochs_run"]} epochs, '
+                  f'final residual {summary["final_residual"]:.6f}) -> {out_path}')
+        else:
+            print(f'[MotionField] trained {summary["states_count"]} states x '
+                  f'{summary["theta_count"]} headings x {len(speeds)} speeds in {summary["seconds"]}s on '
+                  f'{summary["device"]} (seed {seed}, {summary["epochs_run"]} epochs, '
+                  f'final residual {summary["final_residual"]:.6f}) -> {out_path}')
+
+    return summaries
 
 
 def train(data_dir: str,
@@ -314,85 +508,28 @@ def train(data_dir: str,
           state_chunk: int = DEFAULT_STATE_CHUNK,
           residual_tolerance: float = 1e-5,
           seed: int = 42,
+          init_std: float = DEFAULT_INIT_STD,
           progress=None) -> dict:
     """
-    Train a motion field value function and write it to `out_path`.
+    Train a motion field value function for one seed and write it to `out_path`.
 
-    :param data_dir: directory holding `<db_name>.posedb`
-    :param out_path: destination `.mffield.npz`, normally under StreamingAssets
-    :param bone_weights: optional per-joint emphasis on the similarity metric,
-        see `motion_field.field.pack_bone_weights`. Changing it invalidates any
-        previously trained value function.
-    :param locomotion_factor: reward bonus for actions landing in moving
-        states; see `motion_field.field.state_locomotion_scores`.
-    :param locomotion_speed_threshold: root speed, m/s, at which a state
-        counts as fully moving.
-    :param travel_factor: penalty weight on moving anywhere but toward the goal;
-        see `MotionField.travel_penalty`.
-    :param speed_factor: penalty weight per m/s between the arrival ground speed
-        and the requested one; see `motion_field.field.speed_penalty`.
-    :param speed_count: requested speeds fitted, evenly spaced over
-        [min_speed, max_speed]; the value function and the backup's time grow
-        linearly with it.
-    :param seed: seeds every random number generator before anything is built.
-    :param progress: optional callable(stage_name, fraction_0_to_1)
-    :return: a summary dict (also useful as the value Unity logs)
+    See :func:`train_seeds` to fit multiple seeds while precomputing the transition
+    tables only once.
     """
-    progress = progress or _noop_progress
-    started = time.perf_counter()
-    seed_everything(seed)
-
-    speeds = speed_grid(min_speed, max_speed, speed_count)
-
-    progress('Loading pose database', 0.0)
-    skeleton, poses_x, poses_v, poses_y, _, _, frame_time, _ = load_animations(data_dir, db_name)
-
-    motion_field = MotionField(poses_x, poses_v, poses_y, skeleton, frame_time,
-                               device=device, pos_weight=pos_weight, vel_weight=vel_weight,
-                               k_neighbors=k_neighbors, tug_ratio=tug_ratio,
-                               knn_chunk=knn_chunk, bone_weights=bone_weights,
-                               locomotion_factor=locomotion_factor,
-                               locomotion_speed_threshold=locomotion_speed_threshold,
-                               travel_factor=travel_factor,
-                               speed_factor=speed_factor)
-
-    delta_yaw, travel_beta, travel_weight, arrival_speed, value_indices, value_weights = build_tables(
-        motion_field, k_neighbors, tug_ratio,
-        state_chunk=state_chunk, knn_chunk=knn_chunk, progress=progress)
-
-    values, scores = train_value_function(
-        delta_yaw, value_indices, value_weights,
-        state_scores=motion_field.state_scores,
+    return train_seeds(
+        data_dir, db_name, [seed], [out_path],
+        k_neighbors=k_neighbors, theta_count=theta_count,
+        epochs=epochs, gamma=gamma, tug_ratio=tug_ratio,
+        pos_weight=pos_weight, vel_weight=vel_weight,
+        bone_weights=bone_weights,
         locomotion_factor=locomotion_factor,
-        travel_beta=travel_beta, travel_weight=travel_weight,
-        travel_factor=travel_factor,
-        arrival_speed=arrival_speed, speed_factor=speed_factor, speeds=speeds,
         locomotion_speed_threshold=locomotion_speed_threshold,
-        theta_count=theta_count, epochs=epochs, gamma=gamma,
-        device=motion_field.device, residual_tolerance=residual_tolerance,
-        progress=progress)
-
-    progress('Writing value function', 1.0)
-    mfio.save_value_function(out_path, values, scores,
-                             theta_count=int(theta_count), gamma=float(gamma),
-                             k_neighbors=int(k_neighbors), speeds=speeds)
-
-    summary = {
-        'out_path': out_path,
-        'states_count': int(motion_field.states_count),
-        'theta_count': int(theta_count),
-        'speeds': [float(speed) for speed in speeds],
-        'epochs_run': int(scores.shape[0]),
-        'final_residual': float(scores[-1, 2]) if scores.size else float('nan'),
-        'device': motion_field.device,
-        'seed': int(seed),
-        'seconds': round(time.perf_counter() - started, 2),
-    }
-    print(f'[MotionField] trained {summary["states_count"]} states x '
-          f'{summary["theta_count"]} headings x {len(speeds)} speeds in {summary["seconds"]}s on '
-          f'{summary["device"]} ({summary["epochs_run"]} epochs, '
-          f'final residual {summary["final_residual"]:.6f}) -> {out_path}')
-    return summary
+        travel_factor=travel_factor,
+        speed_factor=speed_factor, speed_count=speed_count,
+        min_speed=min_speed, max_speed=max_speed,
+        device=device, knn_chunk=knn_chunk,
+        state_chunk=state_chunk, residual_tolerance=residual_tolerance,
+        init_std=init_std, progress=progress)[0]
 
 
 def _parse_args(argv=None):

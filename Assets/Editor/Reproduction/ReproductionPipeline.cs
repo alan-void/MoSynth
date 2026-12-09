@@ -505,6 +505,20 @@ public static class ReproductionPipeline
         // The seed passes straight through to the trainer; no config asset is rewritten per run.
         foreach (var config in invocation.Configs)
         {
+            if (config is MotionFieldConfig motionField)
+            {
+                foreach (var run in TrainMotionFieldSeeds(motionField, invocation.Manifest.trainingSeeds))
+                {
+                    Record(run);
+                }
+
+                // The visualizer's embedding indexes the pose database, so it goes stale with it. It is
+                // debug-only and not a result, so it is fitted once under its own seed.
+                Record(TrainOne(motionField, "MotionFieldEmbedding", motionField.umapSeed,
+                    motionField.GetEmbeddingPath(), () => MotionFieldConfigEditor.ComputeEmbedding(motionField)));
+                continue;
+            }
+
             foreach (var seed in invocation.Manifest.trainingSeeds)
             {
                 switch (config)
@@ -517,24 +531,88 @@ public static class ReproductionPipeline
                         Record(TrainOne(pfnn, "Pfnn", seed, pfnn.GetCheckpointPath(seed),
                             () => PfnnTraining.Run(pfnn, seed)));
                         break;
-                    case MotionFieldConfig motionField:
-                        Record(TrainOne(motionField, "MotionField", seed, motionField.GetValueFunctionPath(seed),
-                            () => MotionFieldConfigEditor.TrainMotionField(motionField, seed)));
-                        break;
                 }
-            }
-
-            // The visualizer's embedding indexes the pose database, so it goes stale with it. It is
-            // debug-only and not a result, so it is fitted once under its own seed.
-            if (config is MotionFieldConfig embedded)
-            {
-                Record(TrainOne(embedded, "MotionFieldEmbedding", embedded.umapSeed, embedded.GetEmbeddingPath(),
-                    () => MotionFieldConfigEditor.ComputeEmbedding(embedded)));
             }
         }
 
         WriteLog(invocation, fileName, log);
         return log.ok;
+    }
+
+    [Serializable]
+    private struct SummaryTiming
+    {
+        public double seconds;
+    }
+
+    /// <summary>
+    /// Trains every seed of a motion field in one batch so the transition tables are built once,
+    /// returning one <see cref="TrainingRun"/> per seed.
+    /// </summary>
+    private static List<TrainingRun> TrainMotionFieldSeeds(MotionFieldConfig config, IReadOnlyList<int> seeds)
+    {
+        var startedUtc = UtcNow();
+        var path = AssetDatabase.GetAssetPath(config);
+        Debug.Log($"{LogPrefix} BEGIN train MotionField {config.name} seeds [{string.Join(", ", seeds)}]");
+
+        IReadOnlyList<string> summaries = null;
+        string error = null;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            summaries = MotionFieldConfigEditor.TrainMotionField(config, seeds);
+            if (summaries == null || summaries.Count != seeds.Count)
+                error = "Training failed; see the console.";
+        }
+        catch (Exception e)
+        {
+            Debug.LogException(e);
+            error = e.Message;
+        }
+
+        var elapsed = watch.Elapsed.TotalSeconds;
+        var runs = new List<TrainingRun>(seeds.Count);
+        for (var i = 0; i < seeds.Count; i++)
+        {
+            var seed = seeds[i];
+            var summaryJson = error == null ? summaries[i] : null;
+            var seconds = error == null
+                ? ReadSummarySeconds(summaryJson, elapsed / seeds.Count)
+                : (i == 0 ? elapsed : 0.0);
+
+            var run = new TrainingRun
+            {
+                config = config.name,
+                path = path,
+                method = "MotionField",
+                startedUtc = startedUtc,
+                seconds = seconds,
+                ok = error == null,
+                seeded = true,
+                seed = seed,
+                artefact = config.GetValueFunctionPath(seed),
+                summaryJson = summaryJson,
+                error = error,
+            };
+            LogFinished("train", "MotionField", $"{config.name} (seed {seed})", run.ok, run.seconds, run.error);
+            runs.Add(run);
+        }
+
+        return runs;
+    }
+
+    private static double ReadSummarySeconds(string summaryJson, double fallback)
+    {
+        if (string.IsNullOrEmpty(summaryJson)) return fallback;
+        try
+        {
+            var timing = JsonUtility.FromJson<SummaryTiming>(summaryJson);
+            return timing.seconds > 0.0 ? timing.seconds : fallback;
+        }
+        catch
+        {
+            return fallback;
+        }
     }
 
     /// <param name="train">Runs the training; returns its summary as JSON, or null when it failed.</param>

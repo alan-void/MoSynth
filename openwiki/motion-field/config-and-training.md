@@ -157,11 +157,16 @@ The inspector has five sections and three buttons that do work.
 skeleton — or one its clips do not line up with — cannot be generated into a database that would fail
 to load. On success it sets `hasPoseDatabase` and clears `hasTrained`.
 
-**Train Motion Field** locks assembly reloads for the duration, because the interpreter runs in this
-process and a domain reload mid-call takes the editor down with it. It is **disabled in play mode**,
-since it would hold the Python GIL for seconds at a time and stall the running stage. A progress
-callback is marshalled into Python as a callable; because training is synchronous on the main thread,
-it fires on the main thread and can touch the editor UI directly.
+**Train All Seeds / Train Default Seed Only** lock assembly reloads for the duration, because the
+interpreter runs in this process and a domain reload mid-call takes the editor down with it. Both
+are **disabled in play mode**, since they would hold the Python GIL for seconds at a time and stall
+the running stage. `trainingSeeds` (default `42, 43, 44`) drives `Train All Seeds`, which calls
+`motion_field.trainer.train_seeds` so the expensive transition-table precompute runs **once** and
+is reused across every seed's value iteration. Each seed writes `<name>.s<seed>.mffield.npz`;
+`seed` remains the default value function loaded by `MotionFieldStage` when no benchmark override
+sets `CheckpointSeed`. A progress callback is marshalled into Python as a callable; because
+training is synchronous on the main thread, it fires on the main thread and can touch the editor UI
+directly.
 
 **Compute UMAP Embedding** has the same execution model and is independent of training — the value
 function does not need it, and deleting it only turns the visualizer off.

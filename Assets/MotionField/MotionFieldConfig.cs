@@ -188,10 +188,13 @@ public class MotionFieldConfig : ScriptableObject, IPoseSetSource
     [Tooltip("Auto prefers CUDA when torch reports it available.")]
     public ComputeDevice device = ComputeDevice.Auto;
 
-    [Tooltip("Seed of the default training run: the value function the inspector trains and the " +
-             "stage loads unless a benchmark picks another seed. Every value function's file " +
-             "name carries its seed.")]
+    [Tooltip("Seed of the default value function loaded by the stage unless a benchmark picks " +
+             "another seed. Every value function's file name carries its seed.")]
     public int seed = 42;
+
+    [Tooltip("Seeds fitted together by 'Train All Seeds' in the inspector, sharing one " +
+             "transition-table precompute. Each seed writes its own .s<seed>.mffield.npz.")]
+    public List<int> trainingSeeds = new() { 42, 43, 44 };
 
     [Tooltip("Queries per batched k-NN chunk. Bounds VRAM; lower it if training runs out of memory.")]
     [Min(1)] public int knnChunk = 64;
@@ -260,6 +263,27 @@ public class MotionFieldConfig : ScriptableObject, IPoseSetSource
     /// <summary>The value function the training run with <paramref name="trainingSeed"/> writes.</summary>
     public string GetValueFunctionPath(int trainingSeed) =>
         SeededCheckpoint.Path(GetAssetPath(), name, trainingSeed, ValueFunctionExtension);
+
+    /// <summary>
+    /// Checks that <see cref="trainingSeeds"/> lists at least one seed with no duplicates.
+    /// </summary>
+    public bool TryValidateTrainingSeeds(out string error)
+    {
+        if (trainingSeeds == null || trainingSeeds.Count == 0)
+        {
+            error = "Add at least one seed to Training Seeds.";
+            return false;
+        }
+
+        if (new HashSet<int>(trainingSeeds).Count != trainingSeeds.Count)
+        {
+            error = "Training Seeds lists a seed twice; both runs would write the same value function.";
+            return false;
+        }
+
+        error = null;
+        return true;
+    }
 
     /// <summary>
     /// Where value functions trained before checkpoints carried a seed were written. Only read to

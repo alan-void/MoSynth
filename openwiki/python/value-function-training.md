@@ -37,11 +37,15 @@ Training fits a value function over the whole database, after which the runtime 
 
 1. **Precompute**, for every database state and each of its *K* candidate actions, the yaw that
    action produces, which way the state it lands in travels (and how fast, for the speed gate), and
-   the neighbourhood of that state. This is the expensive part, and it
-   is **rebuilt on every train**.
+   the neighbourhood of that state. This is the expensive part, and it is **rebuilt once per training
+   invocation** — when fitting multiple seeds via `train_seeds`, the same transition tables are reused
+   across all of them.
 2. **Iterate** the Bellman backup over that fixed transition structure until the residual stops
-   moving.
-3. **Write** the value function to StreamingAssets.
+   moving. When a `seed` is supplied, `V_0` is drawn from `N(0, init_std^2)` on a dedicated CPU
+   `torch.Generator` and each epoch performs in-place Gauss-Seidel backups over a random permutation
+   of state blocks, so different seeds follow distinct trajectories toward the same Bellman fixed
+   point while repeating identically for the same seed (independent of other seeds in the batch).
+3. **Write** each seed's value function (`<name>.s<seed>.mffield.npz`) to StreamingAssets.
 
 Both the task parameter — the goal heading, quantised onto a grid — and the motion state are
 interpolated, so although values are stored only at discrete database states **the result behaves as a

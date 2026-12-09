@@ -5,6 +5,7 @@ import random
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -66,6 +67,44 @@ class MotionFieldTrainerSeedTests(unittest.TestCase):
         np.testing.assert_array_equal(values_a, values_b)
         np.testing.assert_array_equal(scores_a, scores_b)
         self.assertEqual(summary_a['seed'], 3)
+
+    def test_different_seeds_write_different_value_functions(self):
+        _, values_a, scores_a = self._train('a.mffield.npz', seed=3)
+        _, values_b, scores_b = self._train('b.mffield.npz', seed=4)
+        self.assertFalse(np.array_equal(values_a, values_b))
+        self.assertFalse(np.array_equal(scores_a, scores_b))
+
+    def test_train_seeds_precomputes_tables_once_and_matches_single_runs(self):
+        from motion_field import trainer
+        _, single_3, scores_3 = self._train('single_3.mffield.npz', seed=3)
+        _, single_4, scores_4 = self._train('single_4.mffield.npz', seed=4)
+
+        batch_paths = [
+            os.path.join(self.folder.name, 'batch_3.mffield.npz'),
+            os.path.join(self.folder.name, 'batch_4.mffield.npz'),
+        ]
+        with mock.patch.object(trainer, 'build_tables', wraps=trainer.build_tables) as spy:
+            summaries = trainer.train_seeds(
+                self.folder.name, 'tiny', [3, 4], batch_paths,
+                k_neighbors=3, theta_count=5, epochs=5, device='cpu')
+            self.assertEqual(spy.call_count, 1)
+
+        self.assertEqual([s['seed'] for s in summaries], [3, 4])
+        with np.load(batch_paths[0]) as data_3, np.load(batch_paths[1]) as data_4:
+            np.testing.assert_array_equal(data_3['value_function'], single_3)
+            np.testing.assert_array_equal(data_3['scores'], scores_3)
+            np.testing.assert_array_equal(data_4['value_function'], single_4)
+            np.testing.assert_array_equal(data_4['scores'], scores_4)
+
+    def test_train_seeds_validates_seed_and_path_lists(self):
+        from motion_field import trainer
+        out = os.path.join(self.folder.name, 'out.mffield.npz')
+        with self.assertRaises(ValueError):
+            trainer.train_seeds(self.folder.name, 'tiny', [], [])
+        with self.assertRaises(ValueError):
+            trainer.train_seeds(self.folder.name, 'tiny', [3, 3], [out, out + '.2'])
+        with self.assertRaises(ValueError):
+            trainer.train_seeds(self.folder.name, 'tiny', [3, 4], [out])
 
 
 if __name__ == '__main__':
