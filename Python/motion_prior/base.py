@@ -2,8 +2,9 @@
 The interface every motion prior implements, and the registry the trainer and evaluator use to
 find a kind by name.
 
-A prior owns its training loop because the three kinds train nothing alike: a VAE maximises a
-bound, a flow an exact likelihood, and a discriminator plays against negatives it makes itself.
+A prior owns its training loop because the kinds train nothing alike: a VAE maximises a bound, a
+flow an exact likelihood, a diffusion model a denoising loss, and a discriminator plays against
+negatives it makes itself.
 What they share is the data they draw (``WindowSampler``) and the question they answer
 (``surprise``).
 """
@@ -25,6 +26,7 @@ KINDS = {
     'vae': 'motion_prior.vae',
     'flow': 'motion_prior.flow',
     'adversarial': 'motion_prior.adversarial',
+    'diffusion': 'motion_prior.diffusion',
 }
 
 

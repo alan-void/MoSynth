@@ -12,6 +12,7 @@ each checkpoint carries its scores on held-out database clips and is read as a p
 * ``motion_prior.vae``         -- conditional VAE, surprise = negative importance-weighted bound
 * ``motion_prior.flow``        -- PCA + conditional normalizing flow, surprise = exact NLL
 * ``motion_prior.adversarial`` -- discriminator against corrupted windows, surprise = -logit
+* ``motion_prior.diffusion``   -- denoising diffusion model, surprise = SMP's ensemble denoising error
 * ``motion_prior.io``          -- ``.prior.pt`` checkpoints
 * ``motion_prior.trainer``     -- fits one prior to a database
 * ``motion_prior.evaluate``    -- scores a benchmark sweep with one or more checkpoints
