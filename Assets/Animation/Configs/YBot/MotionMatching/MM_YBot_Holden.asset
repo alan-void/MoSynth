@@ -38,7 +38,7 @@ MonoBehaviour:
   trajectoryFeatures:
   - name: FuturePosition
     featureType: 0
-    predictionFrames: 14000000280000003c000000
+    predictionFrames: 0a000000140000001e000000
     simulationBone: 1
     bone:
       skeleton:
@@ -49,7 +49,7 @@ MonoBehaviour:
     zeroZ: 0
   - name: FutureDirection
     featureType: 1
-    predictionFrames: 14000000280000003c000000
+    predictionFrames: 0a000000140000001e000000
     simulationBone: 1
     bone:
       skeleton:
