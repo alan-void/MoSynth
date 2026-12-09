@@ -53,6 +53,9 @@ public static class GaitPhase
     /// <summary>A full cycle.</summary>
     public const float Tau = 2f * math.PI;
 
+    private const double DoubleTau = 2.0 * Math.PI;
+    private const float WrapEpsilon = 1e-5f;
+
     /// <summary>
     /// Fills <paramref name="phase"/> and <paramref name="phaseRate"/> from a clip's footfalls,
     /// with no measure of speed, so every stretch outside the anchors is held at a rate of zero.
@@ -98,10 +101,13 @@ public static class GaitPhase
 
         if (frameTime <= 0f) return;
 
-        // Radians per frame while standing. Zero is the switch that leaves every anchorless stretch
+        // Cycles per frame while standing. Zero is the switch that leaves every anchorless stretch
         // held, which is what a caller with no speed measurement gets.
-        var standingSlope = speed != null && standingPeriod > 0f
-            ? Tau * frameTime / standingPeriod
+        var standingCyclesPerFrame = speed != null && standingPeriod > 0f
+            ? (double)frameTime / standingPeriod
+            : 0.0;
+        var standingRate = standingCyclesPerFrame > 0.0
+            ? (float)(DoubleTau / standingPeriod)
             : 0f;
 
         var anchors = UsableAnchors(footfalls, phase.Length);
@@ -110,13 +116,14 @@ public static class GaitPhase
             // A clip the character stood through still teaches a stationary pose, so it sweeps from
             // zero -- there is no anchor to line up with. Frames it moved through are ones whose
             // contacts were missed, and stay unusable.
-            SweepForward(phase, phaseRate, 0, phase.Length, 0f,
-                speed, standingSpeed, standingSlope, frameTime);
+            SweepForward(phase, phaseRate, 0, phase.Length, 0.0,
+                speed, standingSpeed, standingCyclesPerFrame, standingRate);
             return;
         }
 
-        var targets = UnwrappedTargets(anchors, speed, standingSpeed, standingSlope);
-
+        // Evaluate each segment in cycles from its anchor's exact half-cycle rather than
+        // accumulating float radians across the clip, so right footfalls always land on 0 instead
+        // of rounding just under Tau.
         for (var i = 0; i < anchors.Count - 1; i++)
         {
             var from = anchors[i].frame;
@@ -124,12 +131,15 @@ public static class GaitPhase
             var span = to - from;
             if (span <= 0) continue;
 
-            var slope = (targets[i + 1] - targets[i]) / span;
-            var rate = slope / frameTime;
+            var startHalfCycle = AnchorHalfCycle(anchors[i].foot);
+            var segmentHalfCycles = SegmentHalfCycles(anchors[i], anchors[i + 1],
+                speed, standingSpeed, standingCyclesPerFrame);
+            var rate = (float)(segmentHalfCycles * Math.PI / (span * (double)frameTime));
 
             for (var frame = from; frame < to; frame++)
             {
-                phase[frame] = Wrap(targets[i] + slope * (frame - from));
+                var cycles = (startHalfCycle + (double)segmentHalfCycles * (frame - from) / span) * 0.5;
+                phase[frame] = WrapCycles(cycles);
                 phaseRate[frame] = rate;
             }
         }
@@ -138,14 +148,13 @@ public static class GaitPhase
         // frames sweep at the standing rate from the footfall they meet, moving ones hold at rate
         // zero. Per frame, because a clip that stands then walks off accelerates before its first
         // heel strike, and judging the stretch whole would discard the stand.
-        var firstFrame = anchors[0].frame;
-        var lastFrame = anchors[anchors.Count - 1].frame;
-        var lastTarget = targets[targets.Count - 1];
+        var first = anchors[0];
+        var last = anchors[anchors.Count - 1];
 
-        SweepBackward(phase, phaseRate, 0, firstFrame, targets[0],
-            speed, standingSpeed, standingSlope, frameTime);
-        SweepForward(phase, phaseRate, lastFrame, phase.Length, lastTarget,
-            speed, standingSpeed, standingSlope, frameTime);
+        SweepBackward(phase, phaseRate, 0, first.frame, AnchorHalfCycle(first.foot) * 0.5,
+            speed, standingSpeed, standingCyclesPerFrame, standingRate);
+        SweepForward(phase, phaseRate, last.frame, phase.Length, AnchorHalfCycle(last.foot) * 0.5,
+            speed, standingSpeed, standingCyclesPerFrame, standingRate);
     }
 
     /// <summary>
@@ -153,63 +162,61 @@ public static class GaitPhase
     /// the standing rule is switched off, so those callers keep the held-and-unusable answer.
     /// </summary>
     private static bool IsStandingFrame(IReadOnlyList<float> speed, int frame,
-        float standingSpeed, float standingSlope) =>
-        speed != null && standingSlope > 0f && frame < speed.Count && speed[frame] < standingSpeed;
+        float standingSpeed, double standingCyclesPerFrame) =>
+        speed != null && standingCyclesPerFrame > 0.0 && frame < speed.Count && speed[frame] < standingSpeed;
 
     /// <summary>How many frames of <c>[from, to)</c> the character stood through.</summary>
     private static int StandingFrames(IReadOnlyList<float> speed, int from, int to,
-        float standingSpeed, float standingSlope)
+        float standingSpeed, double standingCyclesPerFrame)
     {
         var standing = 0;
         for (var frame = from; frame < to; frame++)
         {
-            if (IsStandingFrame(speed, frame, standingSpeed, standingSlope)) standing++;
+            if (IsStandingFrame(speed, frame, standingSpeed, standingCyclesPerFrame)) standing++;
         }
 
         return standing;
     }
 
     /// <summary>
-    /// Fills <c>[from, to)</c> running forward from an unwrapped target: a standing frame advances
+    /// Fills <c>[from, to)</c> running forward from an anchor cycle: a standing frame advances
     /// the phase at the standing rate, a moving one holds it and reports a rate of zero.
     /// </summary>
     private static void SweepForward(float[] phase, float[] phaseRate, int from, int to,
-        float startTarget, IReadOnlyList<float> speed, float standingSpeed, float standingSlope,
-        float frameTime)
+        double startCycles, IReadOnlyList<float> speed, float standingSpeed,
+        double standingCyclesPerFrame, float standingRate)
     {
-        var rate = standingSlope / frameTime;
-        var target = startTarget;
+        var steps = 0;
 
         for (var frame = from; frame < to; frame++)
         {
-            phase[frame] = Wrap(target);
-            if (!IsStandingFrame(speed, frame, standingSpeed, standingSlope)) continue;
+            phase[frame] = WrapCycles(startCycles + steps * standingCyclesPerFrame);
+            if (!IsStandingFrame(speed, frame, standingSpeed, standingCyclesPerFrame)) continue;
 
-            phaseRate[frame] = rate;
-            target += standingSlope;
+            phaseRate[frame] = standingRate;
+            steps++;
         }
     }
 
     /// <summary>
-    /// Fills <c>[from, to)</c> running backward from the unwrapped target the frame at
+    /// Fills <c>[from, to)</c> running backward from the anchor cycle the frame at
     /// <paramref name="to"/> lands on, so the sweep meets the anchor it runs up to.
     /// </summary>
     private static void SweepBackward(float[] phase, float[] phaseRate, int from, int to,
-        float endTarget, IReadOnlyList<float> speed, float standingSpeed, float standingSlope,
-        float frameTime)
+        double endCycles, IReadOnlyList<float> speed, float standingSpeed,
+        double standingCyclesPerFrame, float standingRate)
     {
-        var rate = standingSlope / frameTime;
-        var target = endTarget;
+        var steps = 0;
 
         for (var frame = to - 1; frame >= from; frame--)
         {
-            if (IsStandingFrame(speed, frame, standingSpeed, standingSlope))
+            if (IsStandingFrame(speed, frame, standingSpeed, standingCyclesPerFrame))
             {
-                target -= standingSlope;
-                phaseRate[frame] = rate;
+                steps++;
+                phaseRate[frame] = standingRate;
             }
 
-            phase[frame] = Wrap(target);
+            phase[frame] = WrapCycles(endCycles - steps * standingCyclesPerFrame);
         }
     }
 
@@ -235,50 +242,42 @@ public static class GaitPhase
         return anchors;
     }
 
+    // The cycle is conventionally zeroed on a right footfall, so left footfalls land on half a
+    // cycle regardless of which foot a clip opens on.
+    private static int AnchorHalfCycle(Foot foot) => foot == Foot.Left ? 1 : 0;
+
     /// <summary>
-    /// The unwrapped phase each anchor lands on: half a cycle when the feet alternate, a whole one
-    /// when the same foot falls twice, which is how a missed contact shows up.
+    /// How many half-cycles the phase advances across <c>[from, to)</c>: one when the feet
+    /// alternate, two when the same foot falls twice (a missed contact), plus whole cycles across
+    /// any standing frames inside the gap.
     /// </summary>
-    private static List<float> UnwrappedTargets(IReadOnlyList<Footfall> anchors,
-        IReadOnlyList<float> speed, float standingSpeed, float standingSlope)
+    private static int SegmentHalfCycles(Footfall from, Footfall to,
+        IReadOnlyList<float> speed, float standingSpeed, double standingCyclesPerFrame)
     {
-        var targets = new List<float>(anchors.Count) { 0f };
-        for (var i = 1; i < anchors.Count; i++)
+        var halfCycles = to.foot != from.foot ? 1 : 2;
+
+        // A gap the character stood through is not one slow stride: the step grows by whole
+        // cycles, as near the standing rate as still landing on the anchor with the right foot
+        // allows. Standing is counted per frame, since a mid-clip stand is bracketed by
+        // deceleration and acceleration that would hide it if the whole gap had to be slow.
+        var standing = StandingFrames(speed, from.frame, to.frame, standingSpeed, standingCyclesPerFrame);
+        if (standing > 0)
         {
-            var step = anchors[i].foot != anchors[i - 1].foot ? math.PI : Tau;
-
-            // A gap the character stood through is not one slow stride: the step grows by whole
-            // cycles, as near the standing rate as still landing on the anchor with the right foot
-            // allows. Standing is counted per frame, since a mid-clip stand is bracketed by
-            // deceleration and acceleration that would hide it if the whole gap had to be slow.
-            var standing = StandingFrames(speed, anchors[i - 1].frame, anchors[i].frame,
-                standingSpeed, standingSlope);
-            if (standing > 0)
-            {
-                step += math.max(0f, math.round((standing * standingSlope - step) / Tau)) * Tau;
-            }
-
-            targets.Add(targets[i - 1] + step);
+            var extraCycles = (int)Math.Max(0.0,
+                Math.Round(standing * standingCyclesPerFrame - halfCycles * 0.5));
+            halfCycles += extraCycles * 2;
         }
 
-        // The cycle is conventionally zeroed on a right footfall, so a clip that opens on a left one
-        // is shifted by half a cycle. Without this, "phase 0" would mean a different pose depending
-        // on which foot a clip happened to start with.
-        if (anchors[0].foot == Foot.Left)
-        {
-            for (var i = 0; i < targets.Count; i++) targets[i] += math.PI;
-        }
-
-        return targets;
+        return halfCycles;
     }
 
-    private static float Wrap(float unwrapped)
+    private static float WrapCycles(double cycles)
     {
-        var wrapped = unwrapped - math.floor(unwrapped / Tau) * Tau;
+        var wrapped = (float)((cycles - Math.Floor(cycles)) * DoubleTau);
 
-        // floor() of a value a hair below a multiple of Tau can still land on it, which would return
-        // exactly Tau and break the half-open range every consumer assumes.
-        return wrapped >= Tau ? 0f : wrapped;
+        // Rounding a hair below an integer cycle (e.g. float frameTime/period ratios in a sweep)
+        // would land just under Tau instead of wrapping cleanly to 0.
+        return wrapped >= Tau - WrapEpsilon ? 0f : wrapped;
     }
 
     /// <summary>

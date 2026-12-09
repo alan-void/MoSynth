@@ -580,7 +580,7 @@ with database windows that travel alike. The recorded pose keeps bone 0 in its s
 channels, and features computed without it are garbage.
 
 `motion_prior` judges the same thing one window at a time, so a score can be placed along a run.
-`python -m motion_prior.trainer <database-folder> --kind vae|flow|adversarial --seed <s>` fits a
+`python -m motion_prior.trainer <database-folder> --kind vae|flow|adversarial|diffusion --seed <s>` fits a
 prior to the database's windows, conditioned on each window's travel, and writes
 `<database>.s<seed>.<kind>.prior.pt` (default `Benchmarks/Priors`);
 `python -m motion_prior.evaluate <sweep-folder> --database <folder> --checkpoint <file>...` writes
@@ -588,7 +588,8 @@ prior to the database's windows, conditioned on each window's travel, and writes
 comparable across kinds**, so each checkpoint carries its scores on database chunks held out of
 training, and the headline is a percentile of those: unseen real motion has a median percentile near
 50 and a 5% outlier rate. The VAE and flow are likelihoods, which favour smooth, low-variance motion;
-the adversarial critic only knows the failures its `CORRUPTIONS` list makes. A new kind subclasses
+the diffusion prior scores as Score-Matching Motion Priors do, by its ensemble denoising error at
+fixed mid-schedule steps; the adversarial critic only knows the failures its `CORRUPTIONS` list makes. A new kind subclasses
 `MotionPrior` and adds itself to `motion_prior.base.KINDS`.
 
 ### Testing & Validation
@@ -665,7 +666,10 @@ When adding a new `MoSynthStage`:
   authored instance and drops the data on the next save. `[FormerlySerializedAs]` renames fields,
   not types — `[MovedFrom]` is the tool, and is not yet used anywhere here
 - `GaitPhaseComponent` is the first one: a clip's footfall anchors plus the per-clip settings they
-  were detected with. `GaitPhase` turns anchors into phase, and **is the only implementation of that
+  were detected with. Its contacts are measured from bone speed, or, with `contactSource` set to
+  `Tags`, read from a tag query per foot over `contact.<Bone>` channels. The `.posedb` bake still
+  measures contacts either way. `AnimationTagTrack` draws every `contact.<Bone>` channel on its bone
+  in the clip editor's preview. `GaitPhase` turns anchors into phase, and **is the only implementation of that
   rule** — `PoseExtractor` evaluates it at bake time and writes phase and its rate into the
   `.posedb`, so Python reads it instead of reconstructing it from contacts. A stretch with no anchors
   is answered by ground speed, **one frame at a time**: a standing frame sweeps at a fixed period so

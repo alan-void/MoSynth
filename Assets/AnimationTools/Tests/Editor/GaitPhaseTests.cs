@@ -121,6 +121,43 @@ public class GaitPhaseTests
     }
 
     [Test]
+    public void LongClipsStillLandEveryFootfallExactlyOnItsHalfCycleMark()
+    {
+        // Accumulating float radians across hundreds of footfalls rounds multiples of Tau slightly
+        // short and makes right footfalls wrap to ~Tau instead of 0.
+        var footfalls = new List<GaitPhase.Footfall>();
+        var frame = 10;
+        for (var i = 0; i < 250; i++)
+        {
+            var foot = (i & 1) == 0 ? GaitPhase.Foot.Left : GaitPhase.Foot.Right;
+            footfalls.Add(new GaitPhase.Footfall(frame, foot));
+            frame += 17;
+        }
+
+        Evaluate(footfalls, frame + 20, out var phase, out _);
+
+        foreach (var footfall in footfalls)
+        {
+            var expected = footfall.foot == GaitPhase.Foot.Right ? 0f : math.PI;
+            Assert.That(phase[footfall.frame], Is.EqualTo(expected).Within(Tolerance),
+                $"footfall {footfall.foot} at frame {footfall.frame}");
+        }
+    }
+
+    [Test]
+    public void StandingSweepsWrapExactFullPeriodsToZero()
+    {
+        // 30 frames at 1/30 s is one full 1 s standing period; float rounding of 1f/30f must not
+        // leave the frame a cycle before a right footfall stranded just under Tau.
+        var footfalls = Footfalls((30, GaitPhase.Foot.Right), (45, GaitPhase.Foot.Left));
+
+        Evaluate(footfalls, MovingBetween(90, 30, 45), out var phase, out _);
+
+        Assert.That(phase[0], Is.EqualTo(0f).Within(Tolerance), "one standing period before right footfall");
+        Assert.That(phase[75], Is.EqualTo(math.PI).Within(Tolerance), "one standing period after left footfall");
+    }
+
+    [Test]
     public void TheRateIsTheSlopeOfTheSegment()
     {
         // Twenty frames for half a cycle, so pi over (20/30) seconds.

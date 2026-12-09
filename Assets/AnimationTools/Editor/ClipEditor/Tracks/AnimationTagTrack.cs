@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using GameplayTags;
 using GameplayTags.Editor;
+using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
 
@@ -738,6 +739,76 @@ namespace AnimationTools.Editor
             editor.Commit();
 
             _selection.Clear();
+        }
+
+        // ---- preview overlay ----
+
+        /// <summary>
+        /// A channel tagged <c>contact.&lt;Bone&gt;</c> marks that bone planted; the bone is found by
+        /// the tag's own (leaf) name.
+        /// </summary>
+        private const string ContactTagRoot = "contact";
+
+        private const float PlantedRadius = 0.045f;
+        private const float LiftedRadius = 0.02f;
+        private const float GroundRingRadius = 0.06f;
+        private const int GroundRingSegments = 24;
+        private const float LiftedAlpha = 0.35f;
+
+        private readonly List<float3> _ring = new();
+
+        public override bool DrawsPreviewOverlay => true;
+
+        /// <summary>Marks every bone with a contact channel, planted or lifted at the current frame.</summary>
+        public override void DrawPreviewOverlay(in TrackOverlayContext context)
+        {
+            var channels = Channels;
+            var skeleton = context.Editor.Clip.Skeleton;
+            if (channels == null || skeleton == null) return;
+
+            foreach (var channel in channels)
+            {
+                if (channel?.tag == null || !IsContactTag(channel.tag)) continue;
+
+                var boneIndex = skeleton.IndexOfName(channel.tag.TagName);
+                if (boneIndex < 0 || boneIndex >= context.BonePositions.Length) continue;
+
+                var position = context.BonePositions[boneIndex];
+                var colour = ChannelColour(channel);
+
+                if (!AnimationTagging.IsOn(channel.toggles, context.ClipFrame))
+                {
+                    colour.a = LiftedAlpha;
+                    context.Draw.DrawWireSphere(position, LiftedRadius, colour);
+                    continue;
+                }
+
+                // The preview's ground grid lies in the character frame's y = 0 plane.
+                var ground = new float3(position.x, 0f, position.z);
+                context.Draw.DrawWireSphere(position, PlantedRadius, colour);
+                context.Draw.DrawLine(position, ground, colour);
+                DrawGroundRing(context.Draw, ground, colour);
+            }
+        }
+
+        private static bool IsContactTag(GameplayTagSO tag)
+        {
+            var root = tag;
+            while (root.ParentTag != null) root = root.ParentTag;
+
+            return root != tag && root.TagName == ContactTagRoot;
+        }
+
+        private void DrawGroundRing(ISkeletonPreviewDrawer draw, float3 centre, Color colour)
+        {
+            _ring.Clear();
+            for (var i = 0; i <= GroundRingSegments; i++)
+            {
+                var angle = 2f * math.PI * i / GroundRingSegments;
+                _ring.Add(centre + new float3(math.cos(angle), 0f, math.sin(angle)) * GroundRingRadius);
+            }
+
+            draw.DrawPolyline(_ring, colour);
         }
 
         // ---- inspector ----

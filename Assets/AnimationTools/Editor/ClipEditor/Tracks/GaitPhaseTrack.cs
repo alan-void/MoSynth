@@ -33,6 +33,8 @@ namespace AnimationTools.Editor
         private float[] _phase;
         private float[] _phaseRate;
         private bool[] _contacts;
+        private bool _contactsFromTags;
+        private string _tagContactsError;
         private int _cachedVersion = int.MinValue;
 
         // Bumped by a detection pass, which changes the contact bands without touching the asset.
@@ -99,6 +101,21 @@ namespace AnimationTools.Editor
 
             _cachedVersion = version;
             Phase.Evaluate(editor.Clip, out _phase, out _phaseRate);
+
+            // Tagged contacts are cheap and live on the asset, so they follow every edit; measured
+            // ones cost a bake and stay whatever the last Detect produced.
+            if (Phase.contactSource == GaitPhaseComponent.ContactSource.Tags)
+            {
+                _contacts = Phase.TryGetClipContacts(editor.Clip, out var tagged, out _tagContactsError)
+                    ? tagged
+                    : null;
+                _contactsFromTags = true;
+            }
+            else if (_contactsFromTags)
+            {
+                _contacts = null;
+                _contactsFromTags = false;
+            }
 
             var clipFrames = editor.ClipFrameCount;
             var phaseValues = _phase;
@@ -491,20 +508,17 @@ namespace AnimationTools.Editor
 
             EditorGUILayout.LabelField("Detection", EditorStyles.boldLabel);
 
-            DrawBoneField(context, "leftContactBoneName", "Left Contact Bone", skeleton);
-            DrawBoneField(context, "rightContactBoneName", "Right Contact Bone", skeleton);
+            var sourceProperty = context.ComponentProperty.FindPropertyRelative("contactSource");
+            EditorGUILayout.PropertyField(sourceProperty, new GUIContent("Contact Source"));
 
-            var thresholdProperty = context.ComponentProperty.FindPropertyRelative("contactVelocityThreshold");
-            EditorGUILayout.Slider(thresholdProperty,
-                0f, 1f, new GUIContent("Contact Velocity", "Character-space speed below which a foot counts as planted, in m/s"));
-
-            var heightProperty = context.ComponentProperty.FindPropertyRelative("contactHeightTolerance");
-            EditorGUILayout.Slider(heightProperty, 0f, 0.2f, new GUIContent("Contact Height",
-                "Height above the bone's floor in this clip within which a foot can count as planted, in m"));
-
-            var smoothingProperty = context.ComponentProperty.FindPropertyRelative("smoothingRadius");
-            EditorGUILayout.IntSlider(smoothingProperty,
-                0, 20, new GUIContent("Smoothing Radius", "Median filter half-width, in frames"));
+            if (sourceProperty.enumValueIndex == (int)GaitPhaseComponent.ContactSource.Tags)
+            {
+                DrawTagQueryFields(context);
+            }
+            else
+            {
+                DrawMeasuredFields(context, skeleton);
+            }
 
             if (GUILayout.Button("Detect Footfalls", GUILayout.Height(22f)))
             {
@@ -529,6 +543,35 @@ namespace AnimationTools.Editor
             DrawKeymap();
         }
 
+        private static void DrawMeasuredFields(in TrackInspectorContext context, Skeleton skeleton)
+        {
+            DrawBoneField(context, "leftContactBoneName", "Left Contact Bone", skeleton);
+            DrawBoneField(context, "rightContactBoneName", "Right Contact Bone", skeleton);
+
+            var thresholdProperty = context.ComponentProperty.FindPropertyRelative("contactVelocityThreshold");
+            EditorGUILayout.Slider(thresholdProperty,
+                0f, 1f, new GUIContent("Contact Velocity", "Character-space speed below which a foot counts as planted, in m/s"));
+
+            var heightProperty = context.ComponentProperty.FindPropertyRelative("contactHeightTolerance");
+            EditorGUILayout.Slider(heightProperty, 0f, 0.2f, new GUIContent("Contact Height",
+                "Height above the bone's floor in this clip within which a foot can count as planted, in m"));
+
+            var smoothingProperty = context.ComponentProperty.FindPropertyRelative("smoothingRadius");
+            EditorGUILayout.IntSlider(smoothingProperty,
+                0, 20, new GUIContent("Smoothing Radius", "Median filter half-width, in frames"));
+        }
+
+        private static void DrawTagQueryFields(in TrackInspectorContext context)
+        {
+            EditorGUILayout.PropertyField(context.ComponentProperty.FindPropertyRelative("leftContactQuery"),
+                new GUIContent("Left Contact Query"), true);
+            EditorGUILayout.PropertyField(context.ComponentProperty.FindPropertyRelative("rightContactQuery"),
+                new GUIContent("Right Contact Query"), true);
+
+            EditorGUILayout.HelpBox("Footfalls are the frames a foot's query starts matching.",
+                MessageType.None);
+        }
+
         /// <summary>
         /// The one place that mutates the component directly, because
         /// <see cref="GaitPhaseComponent.TryDetect"/> rewrites the anchor list itself. Pending edits
@@ -543,6 +586,7 @@ namespace AnimationTools.Editor
             if (phase.TryDetect(editor.Clip, out var contacts, out var error))
             {
                 _contacts = contacts;
+                _contactsFromTags = phase.contactSource == GaitPhaseComponent.ContactSource.Tags;
                 _contactsVersion++;
                 EditorUtility.SetDirty(editor.Clip);
                 Debug.Log($"[GaitPhase] {editor.Clip.name}: {phase.Describe()}.", editor.Clip);
@@ -628,11 +672,17 @@ namespace AnimationTools.Editor
                 $"no cycle on {100f * noCycle / frameCount:0.#}% of {frameCount} frames",
                 EditorStyles.miniLabel, GUILayout.Height(42f));
 
-            if (_contacts == null)
+            if (_contacts == null && phase.contactSource == GaitPhaseComponent.ContactSource.Measured)
             {
                 EditorGUILayout.HelpBox(
                     "The contact bands are empty until you run detection: contact flags are not " +
                     "stored on the clip, only the footfalls they produced.", MessageType.None);
+            }
+
+            if (_contacts == null && phase.contactSource == GaitPhaseComponent.ContactSource.Tags &&
+                !string.IsNullOrEmpty(_tagContactsError))
+            {
+                EditorGUILayout.HelpBox(_tagContactsError, MessageType.Warning);
             }
 
             if (repeated.Count > 0)

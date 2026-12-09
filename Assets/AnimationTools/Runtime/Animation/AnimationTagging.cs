@@ -138,6 +138,37 @@ public static class AnimationTagging
         if (runStart >= 0) results.Add(new AnimationClipSegment(clip, runStart, endFrame));
     }
 
+    /// <summary>
+    /// Whether the active tags satisfy <paramref name="query"/> on each frame of
+    /// <c>[firstFrame, endFrame)</c>; index 0 is <paramref name="firstFrame"/>.
+    /// </summary>
+    /// <remarks>
+    /// Keys before <paramref name="firstFrame"/> still count, as in <see cref="FindSegments"/>. A
+    /// null query matches nothing; an empty one matches every frame.
+    /// </remarks>
+    public static bool[] MatchingFrames(IReadOnlyList<TagChannel> channels, GameplayTagQuery query,
+        int firstFrame, int endFrame)
+    {
+        var matches = new bool[Mathf.Max(0, endFrame - firstFrame)];
+        if (matches.Length == 0 || query == null) return matches;
+
+        var boundaries = Boundaries(channels, firstFrame, endFrame);
+        var active = new GameplayTagSet();
+
+        for (var i = 0; i < boundaries.Count - 1; i++)
+        {
+            CollectTagsAt(channels, boundaries[i], active);
+            if (!query.Matches(active)) continue;
+
+            for (var frame = boundaries[i]; frame < boundaries[i + 1]; frame++)
+            {
+                matches[frame - firstFrame] = true;
+            }
+        }
+
+        return matches;
+    }
+
     /// <summary>The tags on at <paramref name="frame"/>, replacing whatever <paramref name="into"/> held.</summary>
     public static void CollectTagsAt(IReadOnlyList<TagChannel> channels, int frame,
         GameplayTagSet into)

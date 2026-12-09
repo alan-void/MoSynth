@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameplayTags;
 using UnityEngine;
 
 namespace AnimationTools
@@ -20,7 +21,29 @@ public sealed class GaitPhaseComponent : AnimationClipComponent
              "corrected by hand where the detection was wrong.")]
     public List<GaitPhase.Footfall> footfalls = new();
 
+    /// <summary>Where a foot's per-frame contact flags come from.</summary>
+    public enum ContactSource
+    {
+        /// <summary>Thresholded from the contact bone's speed and height.</summary>
+        Measured,
+
+        /// <summary>Read from the clip's <see cref="AnimationTagComponent"/> channels.</summary>
+        Tags
+    }
+
     [Header("Detection")]
+    [Tooltip("Measured thresholds each foot's bone speed and height; Tags reads the clip's tag " +
+             "channels through the two contact queries.")]
+    public ContactSource contactSource = ContactSource.Measured;
+
+    [Tooltip("The left foot counts as planted on frames where this query matches the clip's tag " +
+             "channels. Typically 'any' of the left heel and toe contact tags.")]
+    public GameplayTagQuery leftContactQuery = new();
+
+    [Tooltip("The right foot counts as planted on frames where this query matches the clip's tag " +
+             "channels. Typically 'any' of the right heel and toe contact tags.")]
+    public GameplayTagQuery rightContactQuery = new();
+
     [Tooltip("Bone whose speed decides left foot contact. Empty picks by name (LeftToe, then LeftFoot).")]
     public string leftContactBoneName;
 
@@ -110,8 +133,8 @@ public sealed class GaitPhaseComponent : AnimationClipComponent
     /// by this component's settings. Index <c>frame * 2</c> is left, <c>+ 1</c> right, slice-local.
     /// </summary>
     /// <remarks>
-    /// The pose-database bake calls this too, so the contact flags a database records are the ones
-    /// the clip editor drew when the footfalls were corrected.
+    /// The pose-database bake does not call this: PoseExtractor measures every contact bone itself
+    /// with the measured-mode thresholds, so a clip in Tags mode still bakes measured contact flags.
     /// </remarks>
     public bool TryDetectSliceContacts(AnnotatedAnimationClip clip, out bool[] contacts, out string error)
     {
@@ -124,30 +147,21 @@ public sealed class GaitPhaseComponent : AnimationClipComponent
             return false;
         }
 
-        var skeleton = clip.Skeleton;
-        if (skeleton == null)
-        {
-            error = "The clip has no resolvable skeleton.";
-            return false;
-        }
+        return contactSource == ContactSource.Tags
+            ? TryReadTaggedContacts(clip, out contacts, out error)
+            : TryMeasureContacts(clip, out contacts, out error);
+    }
 
-        if (!TryResolveContactBone(skeleton, leftContactBoneName, left: true, out var leftBone,
-                out error) ||
-            !TryResolveContactBone(skeleton, rightContactBoneName, left: false, out var rightBone,
-                out error))
-        {
-            return false;
-        }
+    /// <summary>
+    /// <see cref="TryDetectSliceContacts"/> laid out over the <em>whole clip</em>: index
+    /// <c>frame * 2</c> is left, <c>+ 1</c> right, false outside the slice.
+    /// </summary>
+    public bool TryGetClipContacts(AnnotatedAnimationClip clip, out bool[] contacts, out string error)
+    {
+        contacts = Array.Empty<bool>();
+        if (!TryDetectSliceContacts(clip, out var sliceContacts, out error)) return false;
 
-        var frameCount = clip.FrameCount;
-        if (frameCount < 2)
-        {
-            error = $"The clip's frame range holds {frameCount} frames; at least 2 are needed.";
-            return false;
-        }
-
-        contacts = GaitMeasure.Contacts(clip, skeleton, leftBone, rightBone, clip.startFrame,
-            frameCount, contactVelocityThreshold, contactHeightTolerance, smoothingRadius);
+        contacts = ToClipLayout(clip, sliceContacts);
         return true;
     }
 
@@ -157,7 +171,7 @@ public sealed class GaitPhaseComponent : AnimationClipComponent
     /// </summary>
     /// <param name="clip">The clip to read. Only its <c>[startFrame, endFrame)</c> slice is used.</param>
     /// <param name="contacts">
-    /// The smoothed flags the footfalls were detected from, per frame of the <em>whole clip</em>:
+    /// The flags the footfalls were detected from, per frame of the <em>whole clip</em>:
     /// index <c>frame * 2</c> is left, <c>+ 1</c> right, false outside the slice.
     /// </param>
     /// <param name="error">Why detection could not run.</param>
@@ -178,9 +192,92 @@ public sealed class GaitPhaseComponent : AnimationClipComponent
             footfalls.Add(new GaitPhase.Footfall(footfall.frame + startFrame, footfall.foot));
         }
 
-        contacts = new bool[((SkeletonAnimation)clip).FrameCount * 2];
-        Array.Copy(sliceContacts, 0, contacts, startFrame * 2, sliceContacts.Length);
+        contacts = ToClipLayout(clip, sliceContacts);
         return true;
+    }
+
+    private static bool[] ToClipLayout(AnnotatedAnimationClip clip, bool[] sliceContacts)
+    {
+        var contacts = new bool[((SkeletonAnimation)clip).FrameCount * 2];
+        Array.Copy(sliceContacts, 0, contacts, clip.startFrame * 2, sliceContacts.Length);
+        return contacts;
+    }
+
+    private bool TryMeasureContacts(AnnotatedAnimationClip clip, out bool[] contacts, out string error)
+    {
+        contacts = Array.Empty<bool>();
+
+        var skeleton = clip.Skeleton;
+        if (skeleton == null)
+        {
+            error = "The clip has no resolvable skeleton.";
+            return false;
+        }
+
+        if (!TryResolveContactBone(skeleton, leftContactBoneName, left: true, out var leftBone,
+                out error) ||
+            !TryResolveContactBone(skeleton, rightContactBoneName, left: false, out var rightBone,
+                out error))
+        {
+            return false;
+        }
+
+        var frameCount = clip.FrameCount;
+        if (!HasEnoughFrames(frameCount, out error)) return false;
+
+        contacts = GaitMeasure.Contacts(clip, skeleton, leftBone, rightBone, clip.startFrame,
+            frameCount, contactVelocityThreshold, contactHeightTolerance, smoothingRadius);
+        return true;
+    }
+
+    private bool TryReadTaggedContacts(AnnotatedAnimationClip clip, out bool[] contacts,
+        out string error)
+    {
+        contacts = Array.Empty<bool>();
+
+        if (!clip.TryGetComponent<AnimationTagComponent>(out var tags))
+        {
+            error = "The clip has no AnimationTagComponent to read contact tags from.";
+            return false;
+        }
+
+        // An empty query matches every frame, which would read as a foot that never lifts.
+        if (leftContactQuery == null || leftContactQuery.IsEmpty)
+        {
+            error = "The left contact query is empty; give it the left foot's contact tags.";
+            return false;
+        }
+
+        if (rightContactQuery == null || rightContactQuery.IsEmpty)
+        {
+            error = "The right contact query is empty; give it the right foot's contact tags.";
+            return false;
+        }
+
+        var frameCount = clip.FrameCount;
+        if (!HasEnoughFrames(frameCount, out error)) return false;
+
+        var firstFrame = clip.startFrame;
+        var endFrame = firstFrame + frameCount;
+        var left = AnimationTagging.MatchingFrames(tags.channels, leftContactQuery, firstFrame, endFrame);
+        var right = AnimationTagging.MatchingFrames(tags.channels, rightContactQuery, firstFrame, endFrame);
+
+        contacts = new bool[frameCount * 2];
+        for (var frame = 0; frame < frameCount; frame++)
+        {
+            contacts[frame * 2] = left[frame];
+            contacts[frame * 2 + 1] = right[frame];
+        }
+
+        return true;
+    }
+
+    private static bool HasEnoughFrames(int frameCount, out string error)
+    {
+        error = frameCount < 2
+            ? $"The clip's frame range holds {frameCount} frames; at least 2 are needed."
+            : null;
+        return error == null;
     }
 
     /// <summary>The bone whose speed decides a foot's contact, by name or by convention.</summary>
