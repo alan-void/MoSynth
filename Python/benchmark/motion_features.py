@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 import os
-from typing import NamedTuple
+from typing import NamedTuple, Sequence
 
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -36,6 +36,35 @@ FRAME_FORWARD_CHANNEL = 'rootForward'
 # The last three feature columns are the frame's sideways speed, forward speed and yaw rate; see
 # sequence_features.
 FRAME_MOTION = slice(-3, None)
+
+# Hands whose descendants are un-animated finger chains or hand-tip dummies; the hands themselves
+# stay. Matches DefaultPredictedBones on the C# side.
+HAND_ROOT_SUFFIXES = ('lefthand', 'righthand')
+
+
+def body_bone_indices(skeleton) -> list[int]:
+    """Bone indices of ``skeleton`` excluding descendants of the hands (fingers and hand tips)."""
+    kept = []
+    for index, joint in enumerate(skeleton):
+        ancestor = joint.parent()
+        under_hand = False
+        while ancestor is not None:
+            if ancestor.name.lower().endswith(HAND_ROOT_SUFFIXES):
+                under_hand = True
+                break
+            ancestor = ancestor.parent()
+        if not under_hand:
+            kept.append(index)
+    return kept
+
+
+def bone_indices_by_names(skeleton, bone_names: Sequence[str]) -> list[int]:
+    """Indices into ``skeleton`` matching ``bone_names`` in order."""
+    by_name = {joint.name: index for index, joint in enumerate(skeleton)}
+    missing = [name for name in bone_names if name not in by_name]
+    if missing:
+        raise ValueError(f"Skeleton is missing expected bone(s): {missing[:5]}")
+    return [by_name[name] for name in bone_names]
 
 
 class FeatureGroups(NamedTuple):
@@ -56,18 +85,23 @@ def sequence_features(positions: np.ndarray,
                       parents: np.ndarray,
                       reference_bone_index: int,
                       forward_local: np.ndarray,
-                      frame_time: float) -> np.ndarray:
+                      frame_time: float,
+                      bone_indices: Sequence[int] | None = None) -> np.ndarray:
     """
     Features of one contiguous pose sequence, one row per frame except the last.
 
     :param positions: (n, num_bones, 3) parent-local positions, slot 0 the root's world position.
     :param rotations: (n, num_bones, 4) parent-local rotations xyzw, slot 0 world.
-    :return: (n - 1, 6 * num_bones + 3) float32. Row ``i`` describes frame ``i`` and the step
+    :param bone_indices: subset of bones to emit after FK; None keeps every bone.
+    :return: (n - 1, 6 * kept_bones + 3) float32. Row ``i`` describes frame ``i`` and the step
         out of it, so the sequence loses its last frame.
     """
     world_positions, _ = forward_kinematics(positions, rotations, parents)
     frames = derive_frames(positions, rotations, parents, reference_bone_index, forward_local)
     rates = frame_rates(frames, frame_time)
+
+    if bone_indices is not None:
+        world_positions = world_positions[:, bone_indices]
 
     inverse_frame = Rotation.from_quat(frames.rotation[:-1]).inv()
     n_frames, n_bones = world_positions.shape[0] - 1, world_positions.shape[1]
@@ -85,7 +119,8 @@ def sequence_features(positions: np.ndarray,
     return np.concatenate([local_positions, local_velocities, frame_motion], axis=1).astype(np.float32)
 
 
-def database_sequences(pose_set: PoseSet) -> list[np.ndarray]:
+def database_sequences(pose_set: PoseSet,
+                       bone_indices: Sequence[int] | None = None) -> list[np.ndarray]:
     """Features of every clip in a database, one array per clip."""
     parents = parent_indices(pose_set.skeleton)
     frame_time = float(pose_set.frameTime)
@@ -98,7 +133,8 @@ def database_sequences(pose_set: PoseSet) -> list[np.ndarray]:
             frame_time)
         sequences.append(sequence_features(positions, rotations, parents,
                                            int(pose_set.sim_frame_bone_index),
-                                           pose_set.sim_frame_forward, frame_time))
+                                           pose_set.sim_frame_forward, frame_time,
+                                           bone_indices=bone_indices))
     return sequences
 
 
@@ -159,7 +195,8 @@ def read_recording(manifest_path: str) -> Recording:
 
 def recording_features(recording: Recording,
                        pose_set: PoseSet,
-                       settle_time: float) -> np.ndarray:
+                       settle_time: float,
+                       bone_indices: Sequence[int] | None = None) -> np.ndarray:
     """
     Features of a recording after its settle period, measured on the database's skeleton.
 
@@ -176,7 +213,8 @@ def recording_features(recording: Recording,
 
     keep = recording.time >= settle_time
     return sequence_features(positions[keep], rotations[keep], parents, reference_bone_index,
-                             pose_set.sim_frame_forward, recording.frame_time)
+                             pose_set.sim_frame_forward, recording.frame_time,
+                             bone_indices=bone_indices)
 
 
 def world_pose(recording: Recording,

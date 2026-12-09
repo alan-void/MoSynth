@@ -32,7 +32,8 @@ import numpy as np
 import torch
 
 from benchmark.fmd import load_runs
-from benchmark.motion_features import read_recording, recording_features, travel_descriptors, windows
+from benchmark.motion_features import (bone_indices_by_names, read_recording, recording_features,
+                                       travel_descriptors, windows)
 from formats.pose_set_importer import deserialize_pose_set
 from motion_prior import io as prior_io
 from motion_prior.base import batched_surprise
@@ -43,10 +44,14 @@ def score_sweep(sweep: str, pose_set, loaded: prior_io.LoadedPrior, stride: int,
     """One entry per scored run: its results row, window start times, surprises and percentiles."""
     rows, settle_time = load_runs(sweep)
     recordings = os.path.join(sweep, 'recordings')
+    bone_indices = (bone_indices_by_names(pose_set.skeleton, loaded.bone_names)
+                    if loaded.bone_names is not None else None)
     scored = []
     for row in rows:
         recording = read_recording(os.path.join(recordings, row['recordingFile']))
-        raw = windows(recording_features(recording, pose_set, settle_time), loaded.window, stride)
+        raw = windows(recording_features(recording, pose_set, settle_time,
+                                         bone_indices=bone_indices),
+                      loaded.window, stride)
         if len(raw) == 0:
             continue
         surprise = batched_surprise(loaded.prior, loaded.normalise(raw),

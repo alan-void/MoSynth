@@ -51,10 +51,12 @@ class LoadedPrior(NamedTuple):
     window: int
     seed: int
     summary: dict[str, Any]
+    bone_names: list[str] | None = None
 
 
 def save(path: str, prior: MotionPrior, normalise: Normaliser, travel: Travel,
-         heldout_surprise: np.ndarray, database: str, seed: int, summary: dict[str, Any]) -> None:
+         heldout_surprise: np.ndarray, database: str, seed: int, summary: dict[str, Any],
+         bone_names: list[str] | None = None) -> None:
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     torch.save({
         'kind': prior.kind,
@@ -62,6 +64,7 @@ def save(path: str, prior: MotionPrior, normalise: Normaliser, travel: Travel,
         'n_features': prior.n_features,
         'window': prior.window,
         'n_bones': prior.n_bones,
+        'bone_names': list(bone_names) if bone_names is not None else None,
         'state_dict': prior.state_dict(),
         'mean': normalise.mean, 'std': normalise.std,
         'travel_mean': travel.mean, 'travel_std': travel.std,
@@ -85,4 +88,5 @@ def load(path: str, device: str) -> LoadedPrior:
                        database=stored['database'],
                        window=stored['window'],
                        seed=stored['seed'],
-                       summary=stored['summary'])
+                       summary=stored['summary'],
+                       bone_names=stored.get('bone_names'))

@@ -14,8 +14,8 @@ from typing import NamedTuple
 import numpy as np
 import torch
 
-from benchmark.motion_features import (FRAME_MOTION, Normaliser, database_sequences,
-                                       travel_descriptors, windows)
+from benchmark.motion_features import (FRAME_MOTION, Normaliser, body_bone_indices,
+                                       database_sequences, travel_descriptors, windows)
 from core.pose_set import PoseSet
 
 HOLDOUT_CHUNK_SECONDS = 10.0
@@ -41,8 +41,10 @@ class PriorDataset:
 
     def __init__(self, raw_sequences: list[np.ndarray], n_bones: int, frame_time: float,
                  window: int, holdout: float, seed: int,
-                 chunk_seconds: float = HOLDOUT_CHUNK_SECONDS):
+                 chunk_seconds: float = HOLDOUT_CHUNK_SECONDS,
+                 bone_names: list[str] | None = None):
         self.n_bones = n_bones
+        self.bone_names = list(bone_names) if bone_names is not None else None
         self.frame_time = frame_time
         self.window = window
 
@@ -67,9 +69,12 @@ class PriorDataset:
 
     @classmethod
     def from_pose_set(cls, pose_set: PoseSet, window: int, holdout: float,
-                      seed: int) -> 'PriorDataset':
-        return cls(database_sequences(pose_set), len(list(pose_set.skeleton)),
-                   float(pose_set.frameTime), window, holdout, seed)
+                      seed: int, include_fingers: bool = False) -> 'PriorDataset':
+        joints = list(pose_set.skeleton)
+        indices = list(range(len(joints))) if include_fingers else body_bone_indices(pose_set.skeleton)
+        names = [joints[i].name for i in indices]
+        return cls(database_sequences(pose_set, bone_indices=indices), len(indices),
+                   float(pose_set.frameTime), window, holdout, seed, bone_names=names)
 
     @property
     def n_features(self) -> int:

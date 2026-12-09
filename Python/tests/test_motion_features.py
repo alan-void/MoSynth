@@ -9,9 +9,10 @@ from scipy.spatial.transform import Rotation
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from benchmark.motion_features import (Recording, sequence_features, windows,  # noqa: E402
-                                       world_pose)
+from benchmark.motion_features import (Recording, body_bone_indices, bone_indices_by_names,  # noqa: E402
+                                       sequence_features, windows, world_pose)
 from core.simulation_frame import derive_frames, yaw_quaternion  # noqa: E402
+from core.skeleton import Joint, Skeleton  # noqa: E402
 
 PARENTS = np.array([-1, 0, 1])
 FORWARD = np.array([0.0, 0.0, 1.0])
@@ -81,6 +82,45 @@ class SequenceFeatureTests(unittest.TestCase):
         ground = np.diff(positions[:, 0, [0, 2]], axis=0) / FRAME_TIME
         np.testing.assert_allclose(np.linalg.norm(features[:, -3:-1], axis=1),
                                    np.linalg.norm(ground, axis=1), rtol=1e-4)
+
+    def test_bone_indices_filters_emitted_bones_after_fk(self):
+        positions, rotations = walking_sequence()
+        full = sequence_features(positions, rotations, PARENTS, 0, FORWARD, FRAME_TIME)
+        subset = sequence_features(positions, rotations, PARENTS, 0, FORWARD, FRAME_TIME,
+                                   bone_indices=[0, 2])
+        self.assertEqual(subset.shape, (len(positions) - 1, 6 * 2 + 3))
+        # Position and velocity of bone 2 match the full FK result, and frame rates are unchanged.
+        np.testing.assert_allclose(subset[:, 3:6], full[:, 6:9])
+        np.testing.assert_allclose(subset[:, 9:12], full[:, 15:18])
+        np.testing.assert_allclose(subset[:, -3:], full[:, -3:])
+
+
+class BodyBoneSelectionTests(unittest.TestCase):
+    def test_excludes_hand_descendants_and_keeps_the_hands_themselves(self):
+        hips = Joint('mixamorig:Hips')
+        arm = Joint('mixamorig:LeftArm')
+        hand = Joint('mixamorig:LeftHand')
+        index1 = Joint('mixamorig:LeftHandIndex1')
+        index2 = Joint('mixamorig:LeftHandIndex2')
+        right_hand = Joint('RightHand')
+        right_tip = Joint('RightHand_end')
+        head = Joint('Head')
+        hips.add_child(arm)
+        arm.add_child(hand)
+        hand.add_child(index1)
+        index1.add_child(index2)
+        hips.add_child(right_hand)
+        right_hand.add_child(right_tip)
+        hips.add_child(head)
+        skeleton = Skeleton('rig', hips)
+
+        kept = body_bone_indices(skeleton)
+        names = [list(skeleton)[i].name for i in kept]
+        self.assertEqual(names, ['mixamorig:Hips', 'mixamorig:LeftArm', 'mixamorig:LeftHand',
+                                 'RightHand', 'Head'])
+        self.assertEqual(bone_indices_by_names(skeleton, names), kept)
+        with self.assertRaises(ValueError):
+            bone_indices_by_names(skeleton, ['NonExistentBone'])
 
 
 class WindowTests(unittest.TestCase):

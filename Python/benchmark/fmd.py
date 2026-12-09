@@ -53,8 +53,9 @@ from scipy import linalg
 from scipy.spatial import cKDTree
 from torch import nn
 
-from benchmark.motion_features import (Normaliser, database_sequences, read_recording,
-                                       recording_features, travel_descriptors, windows)
+from benchmark.motion_features import (Normaliser, body_bone_indices, database_sequences,
+                                       read_recording, recording_features, travel_descriptors,
+                                       windows)
 from formats.pose_set_importer import deserialize_pose_set
 
 FLOOR_CHUNK_SECONDS = 10.0
@@ -202,20 +203,27 @@ def main(argv=None) -> None:
     parser.add_argument('--neighbours', type=int, default=4,
                         help='database windows matched to each generated window by travel')
     parser.add_argument('--bootstrap', type=int, default=200)
+    parser.add_argument('--include-fingers', action='store_true',
+                        help='keep finger/hand-tip bones instead of excluding them')
     parser.add_argument('--seed', type=int, default=0)
     args = parser.parse_args(argv)
 
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     name = args.name or os.path.basename(os.path.normpath(args.database))
     pose_set = deserialize_pose_set(args.database, name)
-    n_bones = len(list(pose_set.skeleton))
+    joints = list(pose_set.skeleton)
+    bone_indices = (list(range(len(joints))) if args.include_fingers
+                    else body_bone_indices(pose_set.skeleton))
+    bone_names = [joints[i].name for i in bone_indices]
+    n_bones = len(bone_indices)
     frame_time = float(pose_set.frameTime)
 
-    raw_database = database_sequences(pose_set)
+    raw_database = database_sequences(pose_set, bone_indices=bone_indices)
     normalise = Normaliser(np.concatenate(raw_database), n_bones)
     database = [normalise(sequence) for sequence in raw_database]
 
-    print(f"Training the encoder on {name} ({sum(len(s) for s in database)} frames, "
+    print(f"Training the encoder on {name} ({n_bones}/{len(joints)} bones, "
+          f"{sum(len(s) for s in database)} frames, "
           f"{len(database)} clips) on {device}")
     started = time.perf_counter()
     model, reconstruction = train_encoder(database, args.window, args.latent, args.steps,
@@ -239,7 +247,9 @@ def main(argv=None) -> None:
     by_method: dict[str, list[tuple[dict, np.ndarray, np.ndarray]]] = {}
     for row in rows:
         recording = read_recording(os.path.join(recordings, row['recordingFile']))
-        raw = windows(recording_features(recording, pose_set, settle_time), args.window, args.stride)
+        raw = windows(recording_features(recording, pose_set, settle_time,
+                                         bone_indices=bone_indices),
+                      args.window, args.stride)
         latents = encode(model, normalise(raw), device)
         if latents.shape[0] > 1:
             by_method.setdefault(row['method'], []).append(
@@ -281,7 +291,8 @@ def main(argv=None) -> None:
                                  'fmd': frechet_distance(latents, reference)})
 
     torch.save({'state_dict': model.state_dict(), 'mean': normalise.mean, 'std': normalise.std,
-                'database': name, 'args': vars(args), 'reconstruction': reconstruction},
+                'database': name, 'bone_names': bone_names, 'args': vars(args),
+                'reconstruction': reconstruction},
                os.path.join(args.sweep, 'fmd_encoder.pt'))
 
     print(f"\n{os.path.basename(os.path.normpath(args.sweep))} against {name}")

@@ -72,6 +72,8 @@ def main(argv=None) -> None:
                         help='share of ten-second database chunks held out for calibration')
     parser.add_argument('--set', action='append', default=[], metavar='KEY=VALUE',
                         help='override one of the kind\'s hyperparameters')
+    parser.add_argument('--include-fingers', action='store_true',
+                        help='keep finger/hand-tip bones instead of excluding them')
     parser.add_argument('--out', default=DEFAULT_OUT, help='folder the checkpoint is written to')
     args = parser.parse_args(argv)
 
@@ -80,18 +82,23 @@ def main(argv=None) -> None:
     hyper = parse_overrides(args.set, prior_class(args.kind).defaults)
 
     pose_set = deserialize_pose_set(args.database, name)
-    dataset = PriorDataset.from_pose_set(pose_set, args.window, args.holdout, args.seed)
-    print(f"Training a {args.kind} prior on {name} ({len(dataset.train_sequences)} training chunks, "
+    total_bones = len(list(pose_set.skeleton))
+    dataset = PriorDataset.from_pose_set(pose_set, args.window, args.holdout, args.seed,
+                                         include_fingers=args.include_fingers)
+    print(f"Training a {args.kind} prior on {name} ({dataset.n_bones}/{total_bones} bones, "
+          f"{len(dataset.train_sequences)} training chunks, "
           f"{len(dataset.heldout_sequences)} held out) on {device}")
 
     prior, heldout, summary = train(dataset, args.kind, hyper, args.steps, args.batch_size,
                                     args.seed, device)
     summary.update({'steps': args.steps, 'batchSize': args.batch_size, 'device': device,
+                    'nBones': dataset.n_bones,
                     'machine': platform.node(),
                     'gpu': torch.cuda.get_device_name() if device == 'cuda' else ''})
 
     path = os.path.join(args.out, prior_io.checkpoint_name(name, args.kind, args.seed))
-    prior_io.save(path, prior, dataset.normalise, dataset.travel, heldout, name, args.seed, summary)
+    prior_io.save(path, prior, dataset.normalise, dataset.travel, heldout, name, args.seed,
+                  summary, bone_names=dataset.bone_names)
 
     for key, value in summary.items():
         print(f"  {key}: {value:.4g}" if isinstance(value, float) else f"  {key}: {value}")
