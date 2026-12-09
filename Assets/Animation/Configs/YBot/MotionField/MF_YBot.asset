@@ -32,7 +32,127 @@ MonoBehaviour:
   locomotionFactor: 1
   locomotionSpeedThreshold: 0.5
   travelFactor: 0.5
-  boneWeights: []
+  boneWeights:
+  - name: mixamorig:LeftHandIndex1
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandIndex2
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandIndex3
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandIndex4
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandMiddle1
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandMiddle2
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandMiddle3
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandMiddle4
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandPinky1
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandPinky2
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandPinky3
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandPinky4
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandRing1
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandRing2
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandRing3
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandRing4
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandThumb1
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandThumb2
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandThumb3
+    position: 0
+    velocity: 0
+  - name: mixamorig:LeftHandThumb4
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandIndex1
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandIndex2
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandIndex3
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandIndex4
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandMiddle1
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandMiddle2
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandMiddle3
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandMiddle4
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandPinky1
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandPinky2
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandPinky3
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandPinky4
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandRing1
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandRing2
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandRing3
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandRing4
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandThumb1
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandThumb2
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandThumb3
+    position: 0
+    velocity: 0
+  - name: mixamorig:RightHandThumb4
+    position: 0
+    velocity: 0
   thetaCount: 17
   epochs: 300
   gamma: 0.99
@@ -45,4 +165,4 @@ MonoBehaviour:
   umapComponents: 3
   umapSeed: 42
   hasPoseDatabase: 1
-  hasTrained: 1
+  hasTrained: 0
