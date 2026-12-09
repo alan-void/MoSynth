@@ -1,0 +1,109 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b81a3691c81c50d41858624eac4a6299, type: 3}
+  m_Name: edin_locomotion_transitions_000_004
+  m_EditorClassIdentifier: AnimationTools::AnimationTools.AnnotatedAnimationClip
+  clip: {fileID: -4454762446773511045, guid: c4bfec46ad3171a42bd31b14d655792b, type: 3}
+  skeleton:
+    root: {fileID: 572617754110402786, guid: c4bfec46ad3171a42bd31b14d655792b, type: 3}
+  rootMotionBone:
+    skeleton:
+      root: {fileID: 572617754110402786, guid: c4bfec46ad3171a42bd31b14d655792b, type: 3}
+    bone: {fileID: 572617754110402786, guid: c4bfec46ad3171a42bd31b14d655792b, type: 3}
+  startFrame: 0
+  endFrame: 398
+  components:
+  - rid: 1236334456054218881
+  - rid: 1236334456054218970
+  references:
+    version: 2
+    RefIds:
+    - rid: 1236334456054218881
+      type: {class: AnimationTagComponent, ns: AnimationTools, asm: AnimationTools}
+      data:
+        isEnabled: 1
+        channels:
+        - tag: {fileID: 11400000, guid: 9e890d9c971f8f74cbc3b9a299f82d09, type: 2}
+          toggles: 1600000020000000440000005b0000007900000087000000af000000cd000000f20000000f0100002f010000480100006801000072010000
+        - tag: {fileID: 11400000, guid: 3e70749fc08b46f4c85fc0a01bbf0985, type: 2}
+          toggles: 180000002500000045000000600000007b00000090000000b0000000d3000000f30000001f0100002f0100004c0100006801000077010000
+        - tag: {fileID: 11400000, guid: fdd2278403944d243ad63fa86e987b74, type: 2}
+          toggles: 000000000900000031000000390000005f0000006e00000092000000ac000000cf000000ef0000000e01000034010000510100005a0100007e01000086010000
+        - tag: {fileID: 11400000, guid: 46975b663f0afb041ac108e422133c70, type: 2}
+          toggles: 000000000a00000031000000490000005e0000007400000093000000b0000000d0000000f40000000e010000360100004f0100005f010000810100008b010000
+        - tag: {fileID: 11400000, guid: a98fb38223bbee04bb3170bb0f29f453, type: 2}
+          toggles: 00000000
+    - rid: 1236334456054218970
+      type: {class: GaitPhaseComponent, ns: AnimationTools, asm: AnimationTools}
+      data:
+        isEnabled: 1
+        footfalls:
+        - frame: 22
+          foot: 0
+        - frame: 49
+          foot: 1
+        - frame: 68
+          foot: 0
+        - frame: 94
+          foot: 1
+        - frame: 121
+          foot: 0
+        - frame: 146
+          foot: 1
+        - frame: 175
+          foot: 0
+        - frame: 207
+          foot: 1
+        - frame: 242
+          foot: 0
+        - frame: 270
+          foot: 1
+        - frame: 303
+          foot: 0
+        - frame: 335
+          foot: 1
+        - frame: 360
+          foot: 0
+        - frame: 382
+          foot: 1
+        contactSource: 1
+        leftContactQuery:
+          all:
+            tags:
+              items: []
+          any:
+            tags:
+              items:
+              - {fileID: 11400000, guid: 9e890d9c971f8f74cbc3b9a299f82d09, type: 2}
+              - {fileID: 11400000, guid: 3e70749fc08b46f4c85fc0a01bbf0985, type: 2}
+          none:
+            tags:
+              items: []
+        rightContactQuery:
+          all:
+            tags:
+              items: []
+          any:
+            tags:
+              items:
+              - {fileID: 11400000, guid: fdd2278403944d243ad63fa86e987b74, type: 2}
+              - {fileID: 11400000, guid: 46975b663f0afb041ac108e422133c70, type: 2}
+          none:
+            tags:
+              items: []
+        leftContactBoneName: 
+        rightContactBoneName: 
+        contactVelocityThreshold: 0.15
+        contactHeightTolerance: 0.04
+        smoothingRadius: 6
+        standingSpeed: 0.1
+        standingPeriod: 1

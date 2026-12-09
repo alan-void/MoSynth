@@ -1,0 +1,115 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b81a3691c81c50d41858624eac4a6299, type: 3}
+  m_Name: edin_locomotion_valid_007
+  m_EditorClassIdentifier: AnimationTools::AnimationTools.AnnotatedAnimationClip
+  clip: {fileID: 2828922015565036392, guid: 60474414258bd2c418d5901aa956c9e3, type: 3}
+  skeleton:
+    root: {fileID: 572617754110402786, guid: 60474414258bd2c418d5901aa956c9e3, type: 3}
+  rootMotionBone:
+    skeleton:
+      root: {fileID: 572617754110402786, guid: 60474414258bd2c418d5901aa956c9e3, type: 3}
+    bone: {fileID: 572617754110402786, guid: 60474414258bd2c418d5901aa956c9e3, type: 3}
+  startFrame: 0
+  endFrame: 598
+  components:
+  - rid: 1236334456054218931
+  - rid: 1236334456054219022
+  references:
+    version: 2
+    RefIds:
+    - rid: 1236334456054218931
+      type: {class: AnimationTagComponent, ns: AnimationTools, asm: AnimationTools}
+      data:
+        isEnabled: 1
+        channels:
+        - tag: {fileID: 11400000, guid: 9e890d9c971f8f74cbc3b9a299f82d09, type: 2}
+          toggles: 1f0000003e0000006200000089000000af000000d5000000fb00000022010000470100006d01000091010000b8010000dd01000004020000280200004f020000
+        - tag: {fileID: 11400000, guid: 3e70749fc08b46f4c85fc0a01bbf0985, type: 2}
+          toggles: 2000000043000000650000008d000000b1000000d8000000fc00000024010000480100007001000094010000ba010000df010000050200002a02000051020000
+        - tag: {fileID: 11400000, guid: fdd2278403944d243ad63fa86e987b74, type: 2}
+          toggles: 03000000170000003f0000006300000089000000af000000d5000000fa00000020010000460100006d01000091010000b8010000dd010000030200002802000050020000
+        - tag: {fileID: 11400000, guid: 46975b663f0afb041ac108e422133c70, type: 2}
+          toggles: 030000001f00000042000000670000008b000000b2000000d9000000fd00000023010000480100006f01000094010000bb010000e1010000060200002c02000054020000
+        - tag: {fileID: 11400000, guid: a98fb38223bbee04bb3170bb0f29f453, type: 2}
+          toggles: 00000000
+    - rid: 1236334456054219022
+      type: {class: GaitPhaseComponent, ns: AnimationTools, asm: AnimationTools}
+      data:
+        isEnabled: 1
+        footfalls:
+        - frame: 3
+          foot: 1
+        - frame: 31
+          foot: 0
+        - frame: 63
+          foot: 1
+        - frame: 98
+          foot: 0
+        - frame: 137
+          foot: 1
+        - frame: 175
+          foot: 0
+        - frame: 213
+          foot: 1
+        - frame: 251
+          foot: 0
+        - frame: 288
+          foot: 1
+        - frame: 327
+          foot: 0
+        - frame: 365
+          foot: 1
+        - frame: 401
+          foot: 0
+        - frame: 440
+          foot: 1
+        - frame: 477
+          foot: 0
+        - frame: 515
+          foot: 1
+        - frame: 552
+          foot: 0
+        - frame: 592
+          foot: 1
+        contactSource: 1
+        leftContactQuery:
+          all:
+            tags:
+              items: []
+          any:
+            tags:
+              items:
+              - {fileID: 11400000, guid: 9e890d9c971f8f74cbc3b9a299f82d09, type: 2}
+              - {fileID: 11400000, guid: 3e70749fc08b46f4c85fc0a01bbf0985, type: 2}
+          none:
+            tags:
+              items: []
+        rightContactQuery:
+          all:
+            tags:
+              items: []
+          any:
+            tags:
+              items:
+              - {fileID: 11400000, guid: fdd2278403944d243ad63fa86e987b74, type: 2}
+              - {fileID: 11400000, guid: 46975b663f0afb041ac108e422133c70, type: 2}
+          none:
+            tags:
+              items: []
+        leftContactBoneName: 
+        rightContactBoneName: 
+        contactVelocityThreshold: 0.15
+        contactHeightTolerance: 0.04
+        smoothingRadius: 6
+        standingSpeed: 0.1
+        standingPeriod: 1

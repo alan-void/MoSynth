@@ -1,0 +1,231 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b81a3691c81c50d41858624eac4a6299, type: 3}
+  m_Name: edin_locomotion_jog_sidestep_001_000
+  m_EditorClassIdentifier: AnimationTools::AnimationTools.AnnotatedAnimationClip
+  clip: {fileID: -6193576121683011789, guid: c4bfec46ad3171a42bd31b14d655792b, type: 3}
+  skeleton:
+    root: {fileID: 572617754110402786, guid: c4bfec46ad3171a42bd31b14d655792b, type: 3}
+  rootMotionBone:
+    skeleton:
+      root: {fileID: 572617754110402786, guid: c4bfec46ad3171a42bd31b14d655792b, type: 3}
+    bone: {fileID: 572617754110402786, guid: c4bfec46ad3171a42bd31b14d655792b, type: 3}
+  startFrame: 0
+  endFrame: 1434
+  components:
+  - rid: 1236334456054218869
+  - rid: 1236334456054218959
+  references:
+    version: 2
+    RefIds:
+    - rid: 1236334456054218869
+      type: {class: AnimationTagComponent, ns: AnimationTools, asm: AnimationTools}
+      data:
+        isEnabled: 1
+        channels:
+        - tag: {fileID: 11400000, guid: 9e890d9c971f8f74cbc3b9a299f82d09, type: 2}
+          toggles: 1a000000250000004200000048000000640000006b0000008100000093000000b2000000b9000000d5000000e6000000fa000000030100001d010000220100003b0100004601000061010000700100008c01000094010000b1010000b9010000d7010000e1010000fb010000050200001f02000029020000440200004b0200006b0200007d020000920200009d020000bc020000c7020000e5020000f50200000d0300001903000036030000430300005e0300006b030000890300008e030000aa030000b5030000d3030000df030000fe03000007040000240400002a0400004a040000510400006b040000750400008b040000a3040000bd040000c6040000e3040000ee040000050500001005000028050000380500004f050000610500007905000086050000
+        - tag: {fileID: 11400000, guid: 3e70749fc08b46f4c85fc0a01bbf0985, type: 2}
+          toggles: 17000000250000003d00000049000000620000006e0000008100000097000000b2000000bb000000d5000000e7000000f700000003010000190100002401000039010000460100005b010000710100008901000098010000b1010000bd010000d8010000e3010000fb010000060200001c0200002a0200003f0200004b020000650200007e0200008d020000a1020000bc020000cb020000e8020000f80200000c0300001903000033030000440300005b0300006c0300008103000093030000ab030000b9030000d3030000e4030000fd030000080400001f0400002a0400004604000052040000690400007604000089040000a4040000bb040000ca040000e3040000ef040000040500001105000027050000370500004c05000062050000750500008705000099050000
+        - tag: {fileID: 11400000, guid: fdd2278403944d243ad63fa86e987b74, type: 2}
+          toggles: 000000000e000000300000003a00000057000000650000007a0000007f0000009e000000a6000000c5000000cd000000ea000000fa000000100100001a01000033010000390100005201000059010000730100007d0100009b010000a6010000c9010000cf010000e9010000fc010000130200001d020000320200003b0200005b02000064020000a7020000b1020000d3020000e4020000000300000e03000024030000330300004b03000053030000720300007703000092030000a1030000c2030000cb030000ec030000f8030000100400002204000038040000460400005e0400006a0400007e04000089040000a7040000b0040000d1040000e0040000f8040000050500001c0500002b0500003f0500004a050000690500006d0500008c05000099050000
+        - tag: {fileID: 11400000, guid: 46975b663f0afb041ac108e422133c70, type: 2}
+          toggles: 000000000c0000002d00000037000000580000006400000075000000830000009f000000a9000000c8000000cf000000ea000000f80000000d010000180100002f010000390100004e01000059010000710100007f010000a0010000a9010000c9010000d1010000eb010000fb0100000f0200001b0200002f0200003a02000058020000640200007f0200008b020000aa020000b6020000d5020000e6020000020300000d030000230300003203000047030000520300006e0300007703000092030000a5030000c4030000ce030000ee030000fa030000100400002004000037040000450400005e040000690400007a04000086040000a3040000b4040000d3040000e2040000f9040000060500001e0500002b0500003e05000048050000650500006d0500008b05000097050000
+        - tag: {fileID: 11400000, guid: a98fb38223bbee04bb3170bb0f29f453, type: 2}
+          toggles: 00000000
+    - rid: 1236334456054218959
+      type: {class: GaitPhaseComponent, ns: AnimationTools, asm: AnimationTools}
+      data:
+        isEnabled: 1
+        footfalls:
+        - frame: 23
+          foot: 0
+        - frame: 45
+          foot: 1
+        - frame: 61
+          foot: 0
+        - frame: 87
+          foot: 1
+        - frame: 98
+          foot: 0
+        - frame: 117
+          foot: 1
+        - frame: 129
+          foot: 0
+        - frame: 158
+          foot: 1
+        - frame: 178
+          foot: 0
+        - frame: 197
+          foot: 1
+        - frame: 213
+          foot: 0
+        - frame: 234
+          foot: 1
+        - frame: 247
+          foot: 0
+        - frame: 269
+          foot: 1
+        - frame: 281
+          foot: 0
+        - frame: 303
+          foot: 1
+        - frame: 313
+          foot: 0
+        - frame: 334
+          foot: 1
+        - frame: 347
+          foot: 0
+        - frame: 369
+          foot: 1
+        - frame: 393
+          foot: 0
+        - frame: 411
+          foot: 1
+        - frame: 433
+          foot: 0
+        - frame: 457
+          foot: 1
+        - frame: 471
+          foot: 0
+        - frame: 489
+          foot: 1
+        - frame: 507
+          foot: 0
+        - frame: 527
+          foot: 1
+        - frame: 540
+          foot: 0
+        - frame: 559
+          foot: 1
+        - frame: 575
+          foot: 0
+        - frame: 600
+          foot: 1
+        - frame: 613
+          foot: 0
+        - frame: 639
+          foot: 1
+        - frame: 653
+          foot: 0
+        - frame: 679
+          foot: 1
+        - frame: 700
+          foot: 0
+        - frame: 723
+          foot: 1
+        - frame: 741
+          foot: 0
+        - frame: 768
+          foot: 1
+        - frame: 780
+          foot: 0
+        - frame: 803
+          foot: 1
+        - frame: 819
+          foot: 0
+        - frame: 839
+          foot: 1
+        - frame: 859
+          foot: 0
+        - frame: 878
+          foot: 1
+        - frame: 897
+          foot: 0
+        - frame: 914
+          foot: 1
+        - frame: 938
+          foot: 0
+        - frame: 962
+          foot: 1
+        - frame: 979
+          foot: 0
+        - frame: 1004
+          foot: 1
+        - frame: 1021
+          foot: 0
+        - frame: 1040
+          foot: 1
+        - frame: 1055
+          foot: 0
+        - frame: 1079
+          foot: 1
+        - frame: 1094
+          foot: 0
+        - frame: 1118
+          foot: 1
+        - frame: 1129
+          foot: 0
+        - frame: 1146
+          foot: 1
+        - frame: 1161
+          foot: 0
+        - frame: 1187
+          foot: 1
+        - frame: 1211
+          foot: 0
+        - frame: 1233
+          foot: 1
+        - frame: 1251
+          foot: 0
+        - frame: 1272
+          foot: 1
+        - frame: 1284
+          foot: 0
+        - frame: 1308
+          foot: 1
+        - frame: 1319
+          foot: 0
+        - frame: 1342
+          foot: 1
+        - frame: 1356
+          foot: 0
+        - frame: 1381
+          foot: 1
+        - frame: 1397
+          foot: 0
+        - frame: 1419
+          foot: 1
+        - frame: 1433
+          foot: 0
+        contactSource: 1
+        leftContactQuery:
+          all:
+            tags:
+              items: []
+          any:
+            tags:
+              items:
+              - {fileID: 11400000, guid: 9e890d9c971f8f74cbc3b9a299f82d09, type: 2}
+              - {fileID: 11400000, guid: 3e70749fc08b46f4c85fc0a01bbf0985, type: 2}
+          none:
+            tags:
+              items: []
+        rightContactQuery:
+          all:
+            tags:
+              items: []
+          any:
+            tags:
+              items:
+              - {fileID: 11400000, guid: fdd2278403944d243ad63fa86e987b74, type: 2}
+              - {fileID: 11400000, guid: 46975b663f0afb041ac108e422133c70, type: 2}
+          none:
+            tags:
+              items: []
+        leftContactBoneName: 
+        rightContactBoneName: 
+        contactVelocityThreshold: 0.15
+        contactHeightTolerance: 0.04
+        smoothingRadius: 6
+        standingSpeed: 0.1
+        standingPeriod: 1

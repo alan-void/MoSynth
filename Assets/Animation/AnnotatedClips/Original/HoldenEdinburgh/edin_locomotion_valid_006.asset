@@ -1,0 +1,497 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b81a3691c81c50d41858624eac4a6299, type: 3}
+  m_Name: edin_locomotion_valid_006
+  m_EditorClassIdentifier: AnimationTools::AnimationTools.AnnotatedAnimationClip
+  clip: {fileID: 3497423257608131569, guid: 60474414258bd2c418d5901aa956c9e3, type: 3}
+  skeleton:
+    root: {fileID: 572617754110402786, guid: 60474414258bd2c418d5901aa956c9e3, type: 3}
+  rootMotionBone:
+    skeleton:
+      root: {fileID: 572617754110402786, guid: 60474414258bd2c418d5901aa956c9e3, type: 3}
+    bone: {fileID: 572617754110402786, guid: 60474414258bd2c418d5901aa956c9e3, type: 3}
+  startFrame: 0
+  endFrame: 6232
+  components:
+  - rid: 1236334456054218907
+  - rid: 1236334456054218998
+  references:
+    version: 2
+    RefIds:
+    - rid: 1236334456054218907
+      type: {class: AnimationTagComponent, ns: AnimationTools, asm: AnimationTools}
+      data:
+        isEnabled: 1
+        channels:
+        - tag: {fileID: 11400000, guid: 9e890d9c971f8f74cbc3b9a299f82d09, type: 2}
+          toggles: 1f0000003d0000006200000089000000ae000000d5000000f90000002101000049010000610100007901000097010000c1010000e90100000302000020020000400200006502000089020000af020000d3020000f00200000e03000022030000400300005e03000083030000aa030000ce030000f5030000150400002a04000053040000760400009a040000c4040000e40400000d0500002f0500003b050000470500004b0500006b050000740500007c05000088050000a0050000af050000c9050000d70500000206000029060000570600006106000084060000a5060000cb060000e506000008070000220700004b0700007107000093070000bb070000df070000e7070000110800002a080000520800007108000095080000bf080000e40800000a0900002e090000530900007109000089090000ae090000ca090000ec090000020a0000310a0000580a0000850a00009a0a0000af0a0000d60a0000f90a0000200b0000460b0000680b0000870b0000a70b0000c70b0000d10b0000f60b00000d0c0000320c00004f0c0000730c0000960c0000b70c0000dd0c0000fd0c00001c0d00003d0d0000610d0000820d0000a60d0000c90d0000ed0d0000100e0000340e0000560e0000780e0000950e0000b50e0000d50e0000f80e00001c0f0000420f0000660f00008a0f0000af0f0000d30f0000f30f00001410000038100000581000007710000099100000b9100000da100000fd1000002011000045110000691100008d110000ae110000d0110000f1110000131200003512000055120000761200009c120000c1120000e812000000130000241300004513000060130000721300008c1300009a130000a2130000a4130000c7130000e91300000b1400002c1400004c1400007214000093140000b8140000dc14000005150000271500004f150000671500006c1500007815000081150000a5150000c3150000e8150000061600001816000028160000541600006816000087160000a2160000c0160000d9160000fb16000014170000361700004c17000060170000811700009f170000b8170000df170000f3170000171800002c18000052180000
+        - tag: {fileID: 11400000, guid: 3e70749fc08b46f4c85fc0a01bbf0985, type: 2}
+          toggles: 2000000042000000640000008c000000b0000000d7000000fd000000230100004a010000630100007a010000a1010000c4010000ea010000040200002102000043020000670200008c020000b2020000d6020000f00200000d03000024030000410300005f03000085030000ae030000d1030000f8030000150400003104000055040000790400009d040000d1040000e404000010050000470500004b0500006b050000730500007c0500008b050000a2050000b5050000ca050000d6050000e3050000e5050000080600002d060000570600006706000086060000a6060000d5060000e80600000a07000021070000290700002b0700004f0700007407000095070000bc070000ea070000f0070000130800002e080000530800007108000099080000c3080000e70800000c0900002f0900005709000071090000740900007e0900008c090000af090000ca090000ef090000020a00000b0a0000110a0000360a00005a0a0000850a0000990a0000b10a0000d90a0000fc0a0000220b0000490b00006a0b0000880b0000aa0b0000c70b0000d70b0000f70b0000130c0000330c0000540c0000730c0000980c0000ba0c0000de0c0000fe0c0000210d0000400d0000620d0000860d0000a90d0000cb0d0000f00d0000120e0000360e0000590e0000790e0000960e0000b60e0000dc0e0000fb0e00001f0f0000440f0000680f00008d0f0000b10f0000d40f0000f70f000017100000391000005a1000007c1000009c100000c0100000de100000ff10000024110000481100006a1100008d110000b1110000d2110000f31100001912000037120000581200007c1200009e120000c2120000e812000001130000271300004513000060130000731300008c1300009a130000a2130000a9130000cb130000ec1300000a1400002e140000501400007214000097140000bc140000e0140000071500002c15000050150000671500006c1500007815000082150000a6150000c6150000e7150000031600001c160000281600003216000036160000541600006816000087160000a2160000c1160000d9160000fa16000019170000331700004b17000064170000851700009e170000bc170000df170000f6170000161800002e18000054180000
+        - tag: {fileID: 11400000, guid: fdd2278403944d243ad63fa86e987b74, type: 2}
+          toggles: 03000000170000003f0000006300000088000000af000000d4000000fa0000001f010000450100005f0100007a010000a0010000c2010000e7010000ec0100001d0200003c0200006302000089020000af020000d4020000f9020000fc0200002b0300003b0300006103000083030000aa030000ce030000f50300000f0400003304000051040000750400009b040000c4040000e00400000c0500003005000050050000700500008605000089050000b9050000c6050000e4050000fe050000270600004b0600006b06000081060000a5060000cb060000eb06000005070000250700004b0700007907000094070000b9070000da070000f50700000f080000350800004f0800007808000097080000bc080000e3080000080900002d090000540900006b09000088090000ae090000d2090000ea090000090a00002f0a0000550a00007b0a0000990a0000af0a0000d40a0000fa0a00001e0b0000430b0000670b0000830b0000a80b0000b50b0000dc0b0000f50b0000150c0000300c0000510c0000700c0000950c0000b70c0000db0c0000f70c0000230d00003d0d0000610d0000820d0000a70d0000c90d0000ee0d00000f0e0000340e0000510e00007c0e0000940e0000b70e0000d00e0000f80e00001c0f0000410f0000660f00008b0f0000ae0f0000d30f0000f20f0000141000002c10000058100000701000009a100000b9100000db100000fd1000002211000044110000691100008a110000af110000cd110000f11100000e12000035120000551200007a1200009b120000c2120000d912000001130000251300007b13000086130000aa130000c4130000e9130000061400002a140000461400007214000094140000b9140000de14000005150000281500004e1500006815000087150000a4150000c2150000e1150000fe1500001a160000381600005b1600008216000088160000ae160000be160000df160000f0160000161700002017000047170000631700008417000099170000b7170000c0170000ca170000d9170000f4170000fc170000061800000b1800002e18000052180000
+        - tag: {fileID: 11400000, guid: 46975b663f0afb041ac108e422133c70, type: 2}
+          toggles: 030000001f00000042000000660000008a000000b2000000da000000fe00000025010000470100005f0100007a010000a5010000c5010000f5010000040200001e02000044020000660200008c020000b1020000d7020000f9020000fd0200002b030000430300006303000086030000ac030000d1030000f703000010040000190400001c0400003304000052040000780400009e040000c3040000e0040000e7040000ea0400000f050000340500005105000071050000b9050000c7050000e605000006060000290600004b0600006806000085060000a9060000cf060000eb060000080700002d0700004f0700007907000097070000bd070000db070000f5070000130800003508000054080000780800009b080000c0080000e60800000b090000300900005d090000700900008b090000b1090000d2090000ed090000130a0000340a0000590a00007f0a0000920a0000af0a0000d90a0000fd0a0000210b0000430b00006c0b0000880b0000ab0b0000bd0b0000df0b0000f80b00001b0c0000330c0000560c0000720c00009a0c0000bb0c0000e20c0000ff0c0000230d0000400d0000640d0000840d0000ad0d0000cb0d0000f50d0000100e0000380e00004e0e0000550e0000570e00007c0e0000970e0000bc0e0000d70e0000fc0e00001f0f0000450f0000680f00008f0f0000b00f0000d80f0000f60f000017100000361000005c1000007a1000009d100000bc100000dd1000000011000028110000471100006e1100008a110000b4110000cd110000f7110000161200003a12000056120000811200009e120000c9120000e41200000213000029130000581300005a1300007b1300008a130000ab130000c4130000e8130000061400002c140000511400007514000096140000bc140000e21400000a1500002b150000561500006a15000086150000a7150000c3150000e2150000fe1500001e160000381600005b160000811600008c160000ae160000c2160000e2160000f5160000fd160000ff160000161700002017000046170000651700008c1700009e170000b8170000c0170000ca170000dc170000f8170000fc170000061800000c1800002c18000055180000
+        - tag: {fileID: 11400000, guid: a98fb38223bbee04bb3170bb0f29f453, type: 2}
+          toggles: 00000000
+    - rid: 1236334456054218998
+      type: {class: GaitPhaseComponent, ns: AnimationTools, asm: AnimationTools}
+      data:
+        isEnabled: 1
+        footfalls:
+        - frame: 3
+          foot: 1
+        - frame: 31
+          foot: 0
+        - frame: 63
+          foot: 1
+        - frame: 98
+          foot: 0
+        - frame: 136
+          foot: 1
+        - frame: 174
+          foot: 0
+        - frame: 212
+          foot: 1
+        - frame: 249
+          foot: 0
+        - frame: 287
+          foot: 1
+        - frame: 329
+          foot: 0
+        - frame: 351
+          foot: 1
+        - frame: 377
+          foot: 0
+        - frame: 416
+          foot: 1
+        - frame: 449
+          foot: 0
+        - frame: 487
+          foot: 1
+        - frame: 501
+          foot: 1
+        - frame: 515
+          foot: 0
+        - frame: 541
+          foot: 1
+        - frame: 576
+          foot: 0
+        - frame: 611
+          foot: 1
+        - frame: 649
+          foot: 0
+        - frame: 687
+          foot: 1
+        - frame: 723
+          foot: 0
+        - frame: 761
+          foot: 1
+        - frame: 781
+          foot: 0
+        - frame: 811
+          foot: 1
+        - frame: 832
+          foot: 0
+        - frame: 865
+          foot: 1
+        - frame: 899
+          foot: 0
+        - frame: 938
+          foot: 1
+        - frame: 974
+          foot: 0
+        - frame: 1013
+          foot: 1
+        - frame: 1045
+          foot: 0
+        - frame: 1049
+          foot: 1
+        - frame: 1075
+          foot: 1
+        - frame: 1107
+          foot: 0
+        - frame: 1141
+          foot: 1
+        - frame: 1178
+          foot: 0
+        - frame: 1219
+          foot: 1
+        - frame: 1252
+          foot: 0
+        - frame: 1255
+          foot: 1
+        - frame: 1292
+          foot: 1
+        - frame: 1327
+          foot: 0
+        - frame: 1351
+          foot: 0
+        - frame: 1360
+          foot: 1
+        - frame: 1387
+          foot: 0
+        - frame: 1404
+          foot: 0
+        - frame: 1414
+          foot: 1
+        - frame: 1440
+          foot: 0
+        - frame: 1465
+          foot: 1
+        - frame: 1481
+          foot: 0
+        - frame: 1507
+          foot: 0
+        - frame: 1508
+          foot: 1
+        - frame: 1538
+          foot: 0
+        - frame: 1575
+          foot: 1
+        - frame: 1623
+          foot: 0
+        - frame: 1640
+          foot: 1
+        - frame: 1668
+          foot: 0
+        - frame: 1701
+          foot: 1
+        - frame: 1739
+          foot: 0
+        - frame: 1771
+          foot: 1
+        - frame: 1800
+          foot: 0
+        - frame: 1829
+          foot: 1
+        - frame: 1833
+          foot: 0
+        - frame: 1867
+          foot: 0
+        - frame: 1913
+          foot: 1
+        - frame: 1939
+          foot: 0
+        - frame: 1977
+          foot: 1
+        - frame: 2015
+          foot: 0
+        - frame: 2026
+          foot: 0
+        - frame: 2037
+          foot: 1
+        - frame: 2065
+          foot: 0
+        - frame: 2101
+          foot: 1
+        - frame: 2130
+          foot: 0
+        - frame: 2168
+          foot: 1
+        - frame: 2197
+          foot: 0
+        - frame: 2236
+          foot: 1
+        - frame: 2276
+          foot: 0
+        - frame: 2312
+          foot: 1
+        - frame: 2350
+          foot: 0
+        - frame: 2388
+          foot: 1
+        - frame: 2417
+          foot: 0
+        - frame: 2440
+          foot: 1
+        - frame: 2478
+          foot: 0
+        - frame: 2514
+          foot: 1
+        - frame: 2540
+          foot: 0
+        - frame: 2569
+          foot: 1
+        - frame: 2571
+          foot: 0
+        - frame: 2609
+          foot: 0
+        - frame: 2645
+          foot: 1
+        - frame: 2693
+          foot: 0
+        - frame: 2706
+          foot: 1
+        - frame: 2735
+          foot: 0
+        - frame: 2772
+          foot: 1
+        - frame: 2809
+          foot: 0
+        - frame: 2846
+          foot: 1
+        - frame: 2886
+          foot: 0
+        - frame: 2919
+          foot: 1
+        - frame: 2951
+          foot: 0
+        - frame: 2984
+          foot: 1
+        - frame: 3015
+          foot: 0
+        - frame: 3036
+          foot: 1
+        - frame: 3062
+          foot: 0
+        - frame: 3093
+          foot: 1
+        - frame: 3122
+          foot: 0
+        - frame: 3153
+          foot: 1
+        - frame: 3187
+          foot: 0
+        - frame: 3221
+          foot: 1
+        - frame: 3255
+          foot: 0
+        - frame: 3291
+          foot: 1
+        - frame: 3325
+          foot: 0
+        - frame: 3363
+          foot: 1
+        - frame: 3389
+          foot: 0
+        - frame: 3425
+          foot: 1
+        - frame: 3458
+          foot: 0
+        - frame: 3495
+          foot: 1
+        - frame: 3529
+          foot: 0
+        - frame: 3566
+          foot: 1
+        - frame: 3600
+          foot: 0
+        - frame: 3636
+          foot: 1
+        - frame: 3669
+          foot: 1
+        - frame: 3670
+          foot: 0
+        - frame: 3708
+          foot: 1
+        - frame: 3733
+          foot: 0
+        - frame: 3767
+          foot: 1
+        - frame: 3797
+          foot: 0
+        - frame: 3832
+          foot: 1
+        - frame: 3868
+          foot: 0
+        - frame: 3905
+          foot: 1
+        - frame: 3942
+          foot: 0
+        - frame: 3979
+          foot: 1
+        - frame: 4015
+          foot: 0
+        - frame: 4051
+          foot: 1
+        - frame: 4083
+          foot: 0
+        - frame: 4116
+          foot: 1
+        - frame: 4152
+          foot: 0
+        - frame: 4184
+          foot: 1
+        - frame: 4215
+          foot: 0
+        - frame: 4250
+          foot: 1
+        - frame: 4281
+          foot: 0
+        - frame: 4315
+          foot: 1
+        - frame: 4349
+          foot: 0
+        - frame: 4386
+          foot: 1
+        - frame: 4421
+          foot: 0
+        - frame: 4457
+          foot: 1
+        - frame: 4493
+          foot: 0
+        - frame: 4527
+          foot: 1
+        - frame: 4560
+          foot: 0
+        - frame: 4593
+          foot: 1
+        - frame: 4627
+          foot: 0
+        - frame: 4661
+          foot: 1
+        - frame: 4693
+          foot: 0
+        - frame: 4730
+          foot: 1
+        - frame: 4764
+          foot: 0
+        - frame: 4802
+          foot: 1
+        - frame: 4840
+          foot: 0
+        - frame: 4865
+          foot: 1
+        - frame: 4900
+          foot: 0
+        - frame: 4952
+          foot: 1
+        - frame: 4960
+          foot: 0
+        - frame: 4987
+          foot: 1
+        - frame: 5004
+          foot: 0
+        - frame: 5026
+          foot: 0
+        - frame: 5034
+          foot: 1
+        - frame: 5063
+          foot: 0
+        - frame: 5096
+          foot: 1
+        - frame: 5130
+          foot: 0
+        - frame: 5162
+          foot: 1
+        - frame: 5196
+          foot: 0
+        - frame: 5234
+          foot: 1
+        - frame: 5267
+          foot: 0
+        - frame: 5305
+          foot: 1
+        - frame: 5340
+          foot: 0
+        - frame: 5381
+          foot: 1
+        - frame: 5415
+          foot: 0
+        - frame: 5454
+          foot: 1
+        - frame: 5479
+          foot: 0
+        - frame: 5496
+          foot: 0
+        - frame: 5510
+          foot: 1
+        - frame: 5541
+          foot: 0
+        - frame: 5570
+          foot: 1
+        - frame: 5607
+          foot: 0
+        - frame: 5630
+          foot: 1
+        - frame: 5656
+          foot: 0
+        - frame: 5682
+          foot: 0
+        - frame: 5688
+          foot: 1
+        - frame: 5716
+          foot: 0
+        - frame: 5761
+          foot: 1
+        - frame: 5767
+          foot: 0
+        - frame: 5806
+          foot: 1
+        - frame: 5824
+          foot: 0
+        - frame: 5855
+          foot: 1
+        - frame: 5882
+          foot: 0
+        - frame: 5885
+          foot: 1
+        - frame: 5910
+          foot: 1
+        - frame: 5939
+          foot: 0
+        - frame: 5958
+          foot: 1
+        - frame: 5984
+          foot: 0
+        - frame: 6020
+          foot: 1
+        - frame: 6046
+          foot: 0
+        - frame: 6071
+          foot: 1
+        - frame: 6090
+          foot: 1
+        - frame: 6111
+          foot: 0
+        - frame: 6132
+          foot: 1
+        - frame: 6150
+          foot: 1
+        - frame: 6166
+          foot: 0
+        - frame: 6188
+          foot: 1
+        - frame: 6226
+          foot: 0
+        contactSource: 1
+        leftContactQuery:
+          all:
+            tags:
+              items: []
+          any:
+            tags:
+              items:
+              - {fileID: 11400000, guid: 9e890d9c971f8f74cbc3b9a299f82d09, type: 2}
+              - {fileID: 11400000, guid: 3e70749fc08b46f4c85fc0a01bbf0985, type: 2}
+          none:
+            tags:
+              items: []
+        rightContactQuery:
+          all:
+            tags:
+              items: []
+          any:
+            tags:
+              items:
+              - {fileID: 11400000, guid: fdd2278403944d243ad63fa86e987b74, type: 2}
+              - {fileID: 11400000, guid: 46975b663f0afb041ac108e422133c70, type: 2}
+          none:
+            tags:
+              items: []
+        leftContactBoneName: 
+        rightContactBoneName: 
+        contactVelocityThreshold: 0.15
+        contactHeightTolerance: 0.04
+        smoothingRadius: 6
+        standingSpeed: 0.1
+        standingPeriod: 1
