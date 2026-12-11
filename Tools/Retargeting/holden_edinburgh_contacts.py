@@ -53,14 +53,14 @@ MODES = {
         min_off_gap=8,
         adaptive_slide=False,
         Foot=dict(enter_height=3.0, leave_height=4.5, enter_speed=25.0, leave_speed=45.0),
-        ToeBase=dict(enter_height=2.0, leave_height=3.2, enter_speed=20.0, leave_speed=40.0)),
+        ToeBase=dict(enter_height=1.5, leave_height=3.0, enter_speed=20.0, leave_speed=40.0, enter_vy=15.0)),
     "sliding": dict(
         local_floor_seconds=0.6,
         still_speed=20.0,
         min_off_gap=14,
         adaptive_slide=True,
         Foot=dict(enter_height=3.5, leave_height=5.0, enter_speed=35.0, leave_speed=60.0),
-        ToeBase=dict(enter_height=2.8, leave_height=4.2, enter_speed=35.0, leave_speed=60.0)),
+        ToeBase=dict(enter_height=1.5, leave_height=3.5, enter_speed=35.0, leave_speed=60.0, enter_vy=15.0)),
 }
 MODE_BY_PREFIX = {"pfnn_": "clean", "edin_": "sliding"}
 
@@ -283,10 +283,13 @@ def remove_short_runs(on, value, min_run):
 
 
 def detect(point, local_floor_seconds, still_speed, min_off_gap, adaptive_slide,
-           enter_height, leave_height, enter_speed, leave_speed):
+           enter_height, leave_height, enter_speed, leave_speed, enter_vy=None):
     """Per-frame contact of one sole point, with hysteresis."""
     point = gaussian_filter1d(point, 1.0)
     point_speed = speed(point)
+    # Optional vertical-speed gate prevents a toe still pitching down after heel strike from
+    # triggering contact before it settles onto the floor.
+    vertical_speed = np.abs(np.gradient(point[:, 1]) * SOURCE_FPS)
     height = point[:, 1] - floor_height(point[:, 1], point_speed, local_floor_seconds, still_speed)
 
     # On takes that slide continuously through stance (e.g. edin_locomotion_valid_001..004 where
@@ -299,7 +302,8 @@ def detect(point, local_floor_seconds, still_speed, min_off_gap, adaptive_slide,
     on = np.zeros(len(point), bool)
     state = False
     for i in range(len(point)):
-        if not state and height[i] < enter_height and point_speed[i] < enter_speed:
+        vy_ok = enter_vy is None or vertical_speed[i] < enter_vy
+        if not state and height[i] < enter_height and point_speed[i] < enter_speed and vy_ok:
             state = True
         elif state and (height[i] > leave_height or point_speed[i] > leave_speed):
             state = False

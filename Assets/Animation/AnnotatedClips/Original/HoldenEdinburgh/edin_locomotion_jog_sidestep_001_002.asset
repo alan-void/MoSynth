@@ -35,11 +35,11 @@ MonoBehaviour:
         - tag: {fileID: 11400000, guid: 9e890d9c971f8f74cbc3b9a299f82d09, type: 2}
           toggles: 17000000230000003d0000004d000000690000007500000095000000a9000000c3000000ca000000e9000000f1000000
         - tag: {fileID: 11400000, guid: 3e70749fc08b46f4c85fc0a01bbf0985, type: 2}
-          toggles: 18000000270000003f00000050000000690000007900000095000000a9000000c0000000ca000000e3000000f50000000d010000
+          toggles: 1c0000002700000040000000500000006a000000790000009b000000a9000000c0000000ca000000e3000000f5000000
         - tag: {fileID: 11400000, guid: fdd2278403944d243ad63fa86e987b74, type: 2}
           toggles: 040000000b0000002f000000390000005900000063000000790000008a000000b0000000b8000000d6000000e2000000fd000000
         - tag: {fileID: 11400000, guid: 46975b663f0afb041ac108e422133c70, type: 2}
-          toggles: 050000000e000000310000003d0000005d00000066000000770000008e000000ac000000b7000000d1000000e5000000fd0000000b010000
+          toggles: 060000000e000000330000003d00000061000000660000007d0000008e000000ac000000b7000000d6000000e5000000fe0000000b010000
         - tag: {fileID: 11400000, guid: a98fb38223bbee04bb3170bb0f29f453, type: 2}
           toggles: 00000000
     - rid: 1236334456054219004
@@ -59,7 +59,7 @@ MonoBehaviour:
           foot: 1
         - frame: 105
           foot: 0
-        - frame: 119
+        - frame: 121
           foot: 1
         - frame: 149
           foot: 0
@@ -67,14 +67,12 @@ MonoBehaviour:
           foot: 1
         - frame: 192
           foot: 0
-        - frame: 209
+        - frame: 214
           foot: 1
         - frame: 227
           foot: 0
         - frame: 253
           foot: 1
-        - frame: 269
-          foot: 0
         contactSource: 1
         leftContactQuery:
           all:

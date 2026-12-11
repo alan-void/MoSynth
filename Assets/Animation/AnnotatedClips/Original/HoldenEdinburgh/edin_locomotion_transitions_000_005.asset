@@ -35,11 +35,11 @@ MonoBehaviour:
         - tag: {fileID: 11400000, guid: 9e890d9c971f8f74cbc3b9a299f82d09, type: 2}
           toggles: 1b000000250000004a000000
         - tag: {fileID: 11400000, guid: 3e70749fc08b46f4c85fc0a01bbf0985, type: 2}
-          toggles: 1b0000002c0000004a000000
+          toggles: 1d0000002c0000004a000000
         - tag: {fileID: 11400000, guid: fdd2278403944d243ad63fa86e987b74, type: 2}
           toggles: 000000000f000000320000003b000000
         - tag: {fileID: 11400000, guid: 46975b663f0afb041ac108e422133c70, type: 2}
-          toggles: 00000000130000003300000041000000
+          toggles: 00000000130000003400000041000000
         - tag: {fileID: 11400000, guid: a98fb38223bbee04bb3170bb0f29f453, type: 2}
           toggles: 00000000
     - rid: 1236334456054218973

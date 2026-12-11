@@ -39,7 +39,7 @@ MonoBehaviour:
         - tag: {fileID: 11400000, guid: fdd2278403944d243ad63fa86e987b74, type: 2}
           toggles: 000000000600000018000000200000003200000036000000480000004a0000005e0000006a000000
         - tag: {fileID: 11400000, guid: 46975b663f0afb041ac108e422133c70, type: 2}
-          toggles: 190000001e0000003000000038000000450000004a00000061000000
+          toggles: 190000001e0000003000000035000000490000004a00000061000000
         - tag: {fileID: 11400000, guid: a98fb38223bbee04bb3170bb0f29f453, type: 2}
           toggles: 00000000
     - rid: 8359778439595819280
@@ -57,7 +57,7 @@ MonoBehaviour:
           foot: 1
         - frame: 57
           foot: 0
-        - frame: 69
+        - frame: 72
           foot: 1
         - frame: 80
           foot: 0

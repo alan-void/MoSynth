@@ -35,11 +35,11 @@ MonoBehaviour:
         - tag: {fileID: 11400000, guid: 9e890d9c971f8f74cbc3b9a299f82d09, type: 2}
           toggles: 19000000250000004800000056000000720000007d000000a0000000b9000000d8000000
         - tag: {fileID: 11400000, guid: 3e70749fc08b46f4c85fc0a01bbf0985, type: 2}
-          toggles: 1a0000002d000000480000005b0000007200000085000000a0000000ba000000
+          toggles: 1a0000002d000000480000005b0000007200000085000000a1000000ba000000
         - tag: {fileID: 11400000, guid: fdd2278403944d243ad63fa86e987b74, type: 2}
           toggles: 000000000d0000003000000040000000640000006b0000009000000093000000bb000000d4000000
         - tag: {fileID: 11400000, guid: 46975b663f0afb041ac108e422133c70, type: 2}
-          toggles: 320000003c0000005f000000700000008a00000094000000c2000000
+          toggles: 320000003c000000600000006a0000009200000094000000c2000000
         - tag: {fileID: 11400000, guid: a98fb38223bbee04bb3170bb0f29f453, type: 2}
           toggles: 00000000
     - rid: 1236334456054218984
@@ -53,11 +53,11 @@ MonoBehaviour:
           foot: 1
         - frame: 72
           foot: 0
-        - frame: 95
+        - frame: 96
           foot: 1
         - frame: 114
           foot: 0
-        - frame: 138
+        - frame: 144
           foot: 1
         - frame: 160
           foot: 0
