@@ -214,6 +214,8 @@ def plan(options):
                    "--workers", str(options.workers)]
         if run["keep_capture_position"]:
             command.append("--keep-capture-position")
+        if run.get("ground_per_clip"):
+            command.append("--ground-per-clip")
         if blender and not options.dry_run:
             command += ["--blender", blender]
         if options.only:

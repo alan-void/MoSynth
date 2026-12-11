@@ -607,6 +607,10 @@ def parse_args(argv):
                              "BVH's rest offset can differ clip to clip while the recorded "
                              "positions do not; without this the action is re-framed onto the "
                              "setup's rest, which moves such clips by that difference")
+    parser.add_argument("--ground-per-clip", action="store_true",
+                        help="set each clip's vertical RT_ground offset individually so its "
+                             "median lower toe sits at the character's rest toe height. Needed "
+                             "when source captures do not share one floor height (direct only)")
     parser.add_argument("--manifest",
                         help="write a JSON record of the run here: every take with its source "
                              "BVH and frame range, plus whatever was skipped")
@@ -621,6 +625,8 @@ def parse_args(argv):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     args = parse_args(argv)
+    if args.ground_per_clip:
+        raise SetupError("--ground-per-clip requires a live helper rig; run direct_retarget.py instead.")
 
     scene = bpy.context.scene
     setup = resolve_setup(scene)

@@ -228,6 +228,8 @@ def run_shard(shard, options):
     ]
     if options.keep_capture_position:
         command.append("--keep-capture-position")
+    if options.ground_per_clip:
+        command.append("--ground-per-clip")
 
     log_path = os.path.join(options.work_dir, shard["name"] + ".log")
     say("  start {} ({} clips)".format(shard["name"], len(shard["clips"])))
@@ -292,6 +294,9 @@ def main():
                         help="hold each clip where its channels were recorded; needed when a "
                              "dataset varies the rest offset from clip to clip, as "
                              "Bandai-Namco dataset-2 does")
+    parser.add_argument("--ground-per-clip", action="store_true",
+                        help="adjust RT_ground individually per clip so each take's median lower "
+                             "toe sits at the character's rest toe height (--script direct only)")
     parser.add_argument("--script", choices=sorted(RETARGET_SCRIPTS), default="batch",
                         help="which retarget script each shard runs: batch for a setup Rokoko "
                              "drives (default), direct for one carrying its own helper rig")
@@ -382,7 +387,8 @@ def report(shards, attempted, options, elapsed):
     with open(merged_path, "w", encoding="utf-8") as handle:
         json.dump({"out_dir": options.out_dir, "setup": options.setup,
                    "script": options.script, "simplify": options.simplify,
-                   "keep_capture_position": options.keep_capture_position, "shards": merged,
+                   "keep_capture_position": options.keep_capture_position,
+                   "ground_per_clip": options.ground_per_clip, "shards": merged,
                    "clips": clips, "frames": frames, "skipped": skipped},
                   handle, indent=2)
 

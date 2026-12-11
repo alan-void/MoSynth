@@ -3,5 +3,6 @@
     "script":  "direct",
     "simplify":  1,
     "setup":  "Assets/LFS/Retargeting/ybot/holden_edinburgh_to_ybot.blend",
-    "keep_capture_position":  false
+    "keep_capture_position":  false,
+    "ground_per_clip":  true
 }

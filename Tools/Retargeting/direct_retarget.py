@@ -39,6 +39,7 @@ from batch_retarget import SetupError, log, DONE, EXIT_OK, EXIT_FATAL, EXIT_SKIP
 # The prefix make_edinburgh_setup.py gives the helper bones. Their presence is what tells a setup
 # that carries its own rig from one that still needs Rokoko.
 HELPER_PREFIX = "RT_"
+GROUND_BONE = HELPER_PREFIX + "ground"
 
 # Without Rokoko nothing applies and un-applies the model's object transform, so the rest pose
 # cannot move at all. Checked rather than assumed, because that is the claim this script rests on.
@@ -151,7 +152,38 @@ def release_model(setup):
     log("released {} constraints on {}".format(removed, setup.model.name))
 
 
-def process_clip(scene, setup, path, keep_position):
+def resolve_toe_bones(model):
+    toes = [b.name for b in model.data.bones if b.name.lower().endswith("toebase")]
+    if len(toes) < 2:
+        raise SetupError(
+            'Expected left and right *ToeBase bones on "{}" for per-clip grounding; found {}.'
+            .format(model.name, toes or "none"))
+    return toes
+
+
+def ground_clip(scene, setup, frame_start, frame_end, toes):
+    """Adjusts RT_ground for the clip currently loaded on the source so its median lower-toe
+    height matches the character's rest toe height."""
+    ground = setup.target.pose.bones.get(GROUND_BONE)
+    if ground is None:
+        raise SetupError('"{}" has no {} bone; cannot ground per clip.'.format(
+            setup.target.name, GROUND_BONE))
+    rest = min((setup.model.matrix_world @ setup.model.data.bones[t].head_local).z for t in toes)
+    silence_takes(setup.model, True)
+    ground.location = (0.0, 0.0, 0.0)
+    lows = []
+    for frame in range(frame_start, frame_end + 1, 2):
+        scene.frame_set(frame)
+        lows.append(min((setup.model.matrix_world @ setup.model.pose.bones[t].head).z for t in toes))
+    lows.sort()
+    offset = rest - lows[len(lows) // 2]
+    scale_z = setup.target.matrix_world.to_scale().z
+    ground.location = (0.0, 0.0, offset / scale_z)
+    bpy.context.view_layer.update()
+    return offset
+
+
+def process_clip(scene, setup, path, keep_position, toes=None):
     clip_name = os.path.splitext(os.path.basename(path))[0]
     started = time.time()
 
@@ -160,6 +192,7 @@ def process_clip(scene, setup, path, keep_position):
     frame_start, frame_end = batch.action_frame_range(raw)
     scene.frame_start, scene.frame_end = frame_start, frame_end
 
+    ground_offset = ground_clip(scene, setup, frame_start, frame_end, toes) if toes else None
     retargeted = bake_model(setup, frame_start, frame_end)
     retargeted.name = clip_name
     root_start = batch.root_world_position(setup.model, scene, frame_start)
@@ -170,12 +203,16 @@ def process_clip(scene, setup, path, keep_position):
     bpy.data.orphans_purge(do_recursive=True)
 
     seconds = time.time() - started
-    log('  {} -> take "{}"  {} frames  {:.1f}s'.format(
-        os.path.basename(path), clip_name, frame_end - frame_start + 1, seconds))
-    return {"bvh": os.path.basename(path), "take": clip_name,
-            "frames": frame_end - frame_start + 1,
-            "frame_start": frame_start, "frame_end": frame_end,
-            "seconds": round(seconds, 2), "root_start_xyz": root_start}
+    extra = "  ground {:+.3f}m".format(ground_offset) if ground_offset is not None else ""
+    log('  {} -> take "{}"  {} frames{}  {:.1f}s'.format(
+        os.path.basename(path), clip_name, frame_end - frame_start + 1, extra, seconds))
+    record = {"bvh": os.path.basename(path), "take": clip_name,
+              "frames": frame_end - frame_start + 1,
+              "frame_start": frame_start, "frame_end": frame_end,
+              "seconds": round(seconds, 2), "root_start_xyz": root_start}
+    if ground_offset is not None:
+        record["ground_offset_m"] = round(ground_offset, 4)
+    return record
 
 
 def main():
@@ -213,6 +250,7 @@ def main():
         log(DONE)
         return EXIT_OK
 
+    toes = resolve_toe_bones(setup.model) if args.ground_per_clip else None
     snapshot = batch.rest_snapshot(setup.model)
     batch.clear_clip_tracks(setup.model)
 
@@ -221,7 +259,7 @@ def main():
     for index, path in enumerate(paths, start=1):
         log("[{}/{}]".format(index, len(paths)))
         try:
-            takes.append(process_clip(scene, setup, path, args.keep_capture_position))
+            takes.append(process_clip(scene, setup, path, args.keep_capture_position, toes))
         except Exception as error:
             if not args.continue_on_error:
                 raise
