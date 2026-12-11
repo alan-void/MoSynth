@@ -124,6 +124,27 @@ public class ContactLockTests
     }
 
     [Test]
+    public void Latch_FollowsAnimatedHeightWhilePinningGroundPlane()
+    {
+        var contactLock = new ContactLock();
+        var onset = new float3(0.1f, 0.08f, 0.2f);
+        var locked = contactLock.Step(true, onset, NoDistanceLimit, HalfLife, DeltaTime);
+        Assert.That(math.distance(locked, onset), Is.LessThan(1e-6f));
+
+        for (var tick = 1; tick < 10; tick++)
+        {
+            var animated = new float3(0.1f + 0.01f * tick, 0.08f - 0.005f * tick, 0.2f - 0.005f * tick);
+            var output = contactLock.Step(true, animated, NoDistanceLimit, HalfLife, DeltaTime);
+            Assert.That(math.distance(output.xz, onset.xz), Is.LessThan(1e-6f));
+            Assert.That(output.y, Is.EqualTo(animated.y).Within(1e-6f));
+        }
+
+        var lifted = new float3(0.25f, 0.12f, 0.1f);
+        var released = contactLock.Step(false, lifted, NoDistanceLimit, HalfLife, DeltaTime);
+        Assert.That(released.y, Is.EqualTo(lifted.y).Within(1e-6f));
+    }
+
+    [Test]
     public void Reset_ForgetsTheLockAndResidual()
     {
         var contactLock = HoldWhileSliding(20, out _);

@@ -145,6 +145,18 @@ namespace AnimationTools
             velocity = eyedt * (velocity - j1 * y * deltaTime);
         }
         /// <summary>
+        /// Special type of SpringDamperImplicit when the desired position is 0
+        /// </summary>
+        public static void DecaySpringDamperImplicit(ref float2 pos, ref float2 velocity, float halfLife, float deltaTime)
+        {
+            var y = HalfLifeToDamping(halfLife) / 2.0f;
+            var j1 = velocity + pos * y;
+            var eyedt = FastNegativeExponent(y * deltaTime);
+
+            pos = eyedt * (pos + j1 * deltaTime);
+            velocity = eyedt * (velocity - j1 * y * deltaTime);
+        }
+        /// <summary>
         /// Special type of SpringDamperImplicit when the value is 0
         /// </summary>
         public static void DecaySpringDamperImplicit(ref float value, ref float velocity, float halfLife, float deltaTime)

@@ -150,8 +150,10 @@ legs carry on doing what the clip said, and the difference shows up on the groun
   end of the two-bone chain, whose parent and grandparent bend. Left empty, it is the locked bone's
   parent, so a toe lock bends the leg at the hip and knee. The segment from that end to the locked
   bone keeps its animated world rotation, so the heel can still roll over a planted toe.
-- **It latches on the rising edge of contact**, at the current *output* position rather than the
-  animated one, so a re-latch while a previous release is still decaying does not pop.
+- **It latches on the rising edge of contact, in the ground plane only**, at the current *output*
+  xz rather than the animated one, so a re-latch while a previous release is still decaying does not
+  pop. Height (`y`) always follows the animation so a contact rising during heel-strike roll cannot
+  freeze the toe off the floor.
 - **It releases on a distance threshold as well as on contact ending.** A snap-mode follow can drag
   the body further than a leg reaches; the leg has to let go rather than hyper-extend.
 - **It decays the residual on release** with the usual spring, so the foot returns to the animation
